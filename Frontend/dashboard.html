@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>HMS — Dashboard | MediCare General Hospital</title>
+  <meta name="description" content="MediCare Healthcare Management System Dashboard"/>
+  <link rel="stylesheet" href="css/style.css"/>
+  <link rel="stylesheet" href="css/animations.css"/>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body>
+<div class="app-layout">
+
+  <!-- ── SIDEBAR ── -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon"><i class="fa-solid fa-hospital"></i></div>
+      <div class="logo-text">MediCare <span>Healthcare Management</span></div>
+    </div>
+
+    <nav class="sidebar-nav" id="sidebarNav">
+      <div class="nav-section-label">Main</div>
+      <button class="nav-item active" data-page="dashboard" onclick="navigate('dashboard')">
+        <i class="fa-solid fa-gauge-high"></i> Dashboard
+      </button>
+
+      <div class="nav-section-label">Clinical</div>
+      <button class="nav-item" data-page="patients" onclick="navigate('patients')">
+        <i class="fa-solid fa-users"></i> Patients
+      </button>
+      <button class="nav-item" data-page="doctors" onclick="navigate('doctors')">
+        <i class="fa-solid fa-user-doctor"></i> Doctors
+      </button>
+      <button class="nav-item" data-page="appointments" onclick="navigate('appointments')">
+        <i class="fa-solid fa-calendar-check"></i> Appointments
+      </button>
+      <button class="nav-item" data-page="prescriptions" onclick="navigate('prescriptions')">
+        <i class="fa-solid fa-prescription-bottle-medical"></i> Prescriptions
+      </button>
+      <button class="nav-item" data-page="labs" onclick="navigate('labs')">
+        <i class="fa-solid fa-flask"></i> Lab Tests
+      </button>
+
+      <div class="nav-section-label">Hospital</div>
+      <button class="nav-item" data-page="wards" onclick="navigate('wards')">
+        <i class="fa-solid fa-bed-pulse"></i> Wards & Rooms
+      </button>
+      <button class="nav-item" data-page="billing" onclick="navigate('billing')">
+        <i class="fa-solid fa-file-invoice-dollar"></i> Billing
+      </button>
+
+      <div class="nav-section-label">Insights</div>
+      <button class="nav-item" data-page="reports" onclick="navigate('reports')">
+        <i class="fa-solid fa-chart-line"></i> Reports
+      </button>
+      <button class="nav-item" data-page="settings" onclick="navigate('settings')">
+        <i class="fa-solid fa-gear"></i> Settings
+      </button>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="user-avatar" id="userAvatar">A</div>
+      <div class="user-info">
+        <div class="name" id="userName">Admin</div>
+        <div class="role" id="userRole">Administrator</div>
+      </div>
+      <button class="btn-logout" onclick="Auth.logout()" title="Logout"><i class="fa-solid fa-right-from-bracket"></i></button>
+    </div>
+  </aside>
+
+  <!-- ── MAIN ── -->
+  <div class="main-content">
+    <!-- Topbar -->
+    <header class="topbar">
+      <button class="icon-btn" id="menuToggle" onclick="toggleSidebar()" style="display:none">
+        <i class="fa-solid fa-bars"></i>
+      </button>
+      <div class="topbar-title" id="topbarTitle">Dashboard <span id="topbarSub">Overview</span></div>
+      <div class="topbar-search">
+        <i class="fa-solid fa-search"></i>
+        <input type="text" id="globalSearch" placeholder="Search patients, doctors..." oninput="globalSearchHandler(this.value)"/>
+      </div>
+      <div class="topbar-actions">
+        <div class="icon-btn" id="notifBtn" title="Notifications">
+          <i class="fa-solid fa-bell"></i>
+          <span class="badge-dot"></span>
+        </div>
+        <div class="icon-btn" title="Today's date">
+          <i class="fa-solid fa-calendar"></i>
+        </div>
+        <div style="font-size:0.78rem;color:var(--text-secondary)" id="clockDisplay"></div>
+      </div>
+    </header>
+
+    <!-- Page Content -->
+    <main class="page-content">
+
+      <!-- ══ DASHBOARD PAGE ══ -->
+      <div class="page active" id="page-dashboard"></div>
+
+      <!-- ══ PATIENTS PAGE ══ -->
+      <div class="page" id="page-patients"></div>
+
+      <!-- ══ DOCTORS PAGE ══ -->
+      <div class="page" id="page-doctors"></div>
+
+      <!-- ══ APPOINTMENTS PAGE ══ -->
+      <div class="page" id="page-appointments"></div>
+
+      <!-- ══ PRESCRIPTIONS PAGE ══ -->
+      <div class="page" id="page-prescriptions"></div>
+
+      <!-- ══ LABS PAGE ══ -->
+      <div class="page" id="page-labs"></div>
+
+      <!-- ══ WARDS PAGE ══ -->
+      <div class="page" id="page-wards"></div>
+
+      <!-- ══ BILLING PAGE ══ -->
+      <div class="page" id="page-billing"></div>
+
+      <!-- ══ REPORTS PAGE ══ -->
+      <div class="page" id="page-reports"></div>
+
+      <!-- ══ SETTINGS PAGE ══ -->
+      <div class="page" id="page-settings"></div>
+
+    </main>
+  </div>
+</div>
+
+<!-- Global Modal Container -->
+<div class="modal-overlay" id="globalModal">
+  <div class="modal" id="globalModalBox">
+    <div class="modal-header">
+      <div class="modal-title" id="globalModalTitle">Modal</div>
+      <button class="modal-close" onclick="closeModal()"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="modal-body" id="globalModalBody"></div>
+    <div class="modal-footer" id="globalModalFooter"></div>
+  </div>
+</div>
+
+<!-- Toast Container -->
+<div id="toastContainer"></div>
+
+<!-- Scripts -->
+<script src="js/db.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/dashboard.js"></script>
+<script src="js/patients.js"></script>
+<script src="js/doctors.js"></script>
+<script src="js/appointments.js"></script>
+<script src="js/prescriptions.js"></script>
+<script src="js/labs.js"></script>
+<script src="js/wards.js"></script>
+<script src="js/billing.js"></script>
+<script src="js/reports.js"></script>
+<script src="js/settings.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

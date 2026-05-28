@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>HMS — Login | MediCare General Hospital</title>
+  <meta name="description" content="Secure login to MediCare Healthcare Management System"/>
+  <link rel="stylesheet" href="css/style.css"/>
+  <link rel="stylesheet" href="css/animations.css"/>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+  <style>
+    .login-page {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      position: relative;
+    }
+    .login-page::after {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 60% 60% at 10% 90%, rgba(124,58,237,0.12) 0%, transparent 70%),
+        radial-gradient(ellipse 50% 50% at 90% 10%, rgba(79,142,247,0.12) 0%, transparent 70%);
+      pointer-events: none;
+    }
+    .login-container {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      max-width: 900px;
+      width: 100%;
+      background: var(--bg-secondary);
+      border: 1px solid var(--glass-border);
+      border-radius: 24px;
+      overflow: hidden;
+      box-shadow: 0 24px 80px rgba(0,0,0,0.6);
+      position: relative;
+      z-index: 1;
+    }
+    .login-hero {
+      background: linear-gradient(145deg, #0d1b3e, #1a1040);
+      padding: 50px 40px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+      overflow: hidden;
+    }
+    .login-hero::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 80% 60% at 30% 20%, rgba(79,142,247,0.18) 0%, transparent 60%),
+        radial-gradient(ellipse 60% 50% at 80% 80%, rgba(124,58,237,0.15) 0%, transparent 60%);
+    }
+    .login-hero-content { position: relative; z-index: 1; }
+    .hero-logo {
+      display: flex; align-items: center; gap: 14px;
+      margin-bottom: 48px;
+    }
+    .hero-logo .icon {
+      width: 52px; height: 52px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      border-radius: 14px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 22px; color: #fff;
+      box-shadow: 0 8px 24px rgba(79,142,247,0.4);
+    }
+    .hero-logo .brand { font-size: 1.2rem; font-weight: 800; line-height: 1.2; }
+    .hero-logo .brand span { display: block; font-size: 0.72rem; color: rgba(255,255,255,0.5); font-weight: 400; margin-top: 2px; }
+    .hero-tagline { font-size: 1.9rem; font-weight: 800; line-height: 1.25; margin-bottom: 16px; }
+    .hero-tagline span { background: linear-gradient(90deg, var(--accent), #a78bfa); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .hero-desc { color: rgba(255,255,255,0.55); font-size: 0.9rem; line-height: 1.7; }
+    .hero-features { margin-top: 40px; display: flex; flex-direction: column; gap: 12px; position: relative; z-index:1;}
+    .hero-feat {
+      display: flex; align-items: center; gap: 12px;
+      font-size: 0.84rem; color: rgba(255,255,255,0.6);
+    }
+    .hero-feat i { color: var(--accent-3); font-size: 0.9rem; }
+    .hero-circles {
+      position: absolute; bottom: -40px; right: -40px;
+      width: 200px; height: 200px;
+      border-radius: 50%;
+      border: 40px solid rgba(79,142,247,0.07);
+      pointer-events: none;
+    }
+    .hero-circles::after {
+      content: '';
+      position: absolute;
+      inset: -60px;
+      border-radius: 50%;
+      border: 30px solid rgba(124,58,237,0.05);
+    }
+    .login-form-panel {
+      padding: 50px 44px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    .login-form-panel h2 { font-size: 1.6rem; font-weight: 800; margin-bottom: 6px; }
+    .login-form-panel .subtitle { color: var(--text-secondary); font-size: 0.87rem; margin-bottom: 36px; }
+    .login-form .form-group { margin-bottom: 18px; }
+    .login-form .form-group label { display: block; margin-bottom: 7px; font-size: 0.8rem; font-weight: 600; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.5px; }
+    .input-wrap { position: relative; }
+    .input-wrap i { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--text-muted); font-size: 0.9rem; pointer-events: none; }
+    .input-wrap input {
+      width: 100%;
+      background: rgba(255,255,255,0.05);
+      border: 1px solid var(--glass-border);
+      border-radius: 10px;
+      padding: 12px 14px 12px 40px;
+      color: var(--text-primary);
+      font-size: 0.9rem;
+      outline: none;
+      transition: var(--transition);
+    }
+    .input-wrap input:focus { border-color: var(--accent); background: rgba(79,142,247,0.08); box-shadow: 0 0 0 3px rgba(79,142,247,0.12); }
+    .input-wrap .toggle-pw {
+      position: absolute; right: 12px; top: 50%; transform: translateY(-50%);
+      background: none; border: none; color: var(--text-muted); cursor: pointer; font-size: 0.85rem;
+      padding: 4px;
+    }
+    .login-btn {
+      width: 100%;
+      padding: 13px;
+      background: linear-gradient(135deg, var(--accent), #3b6fd4);
+      border: none;
+      border-radius: 10px;
+      color: #fff;
+      font-size: 0.95rem;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      transition: var(--transition);
+      box-shadow: 0 6px 20px rgba(79,142,247,0.35);
+      margin-top: 8px;
+      display: flex; align-items: center; justify-content: center; gap: 10px;
+    }
+    .login-btn:hover { transform: translateY(-2px); box-shadow: 0 10px 28px rgba(79,142,247,0.5); }
+    .login-btn:active { transform: translateY(0); }
+    .login-error {
+      background: rgba(239,68,68,0.1);
+      border: 1px solid rgba(239,68,68,0.3);
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 0.83rem;
+      color: var(--danger);
+      margin-bottom: 16px;
+      display: none;
+      align-items: center;
+      gap: 8px;
+    }
+    .login-error.show { display: flex; }
+    .demo-creds {
+      margin-top: 28px;
+      padding: 14px;
+      background: rgba(255,255,255,0.03);
+      border: 1px solid var(--glass-border);
+      border-radius: 10px;
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+    }
+    .demo-creds strong { color: var(--text-primary); }
+    .demo-creds .cred-row { display: flex; justify-content: space-between; margin-top: 6px; }
+    .fill-demo { cursor: pointer; color: var(--accent); text-decoration: underline; font-size: 0.75rem; }
+    @media(max-width:680px) {
+      .login-container { grid-template-columns: 1fr; }
+      .login-hero { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="login-page">
+    <div class="login-container animate-fade-scale">
+      <!-- Hero Panel -->
+      <div class="login-hero">
+        <div class="login-hero-content">
+          <div class="hero-logo">
+            <div class="icon"><i class="fa-solid fa-hospital"></i></div>
+            <div class="brand">MediCare HMS <span>Healthcare Management System</span></div>
+          </div>
+          <div class="hero-tagline">
+            Modern Healthcare<br/><span>Management Platform</span>
+          </div>
+          <p class="hero-desc">Streamline patient care, appointments, billing and clinical operations — all from one powerful dashboard.</p>
+          <div class="hero-features">
+            <div class="hero-feat"><i class="fa-solid fa-circle-check"></i> Patient & Doctor Management</div>
+            <div class="hero-feat"><i class="fa-solid fa-circle-check"></i> Appointments & Scheduling</div>
+            <div class="hero-feat"><i class="fa-solid fa-circle-check"></i> Prescriptions & Lab Tests</div>
+            <div class="hero-feat"><i class="fa-solid fa-circle-check"></i> Billing & Reports</div>
+            <div class="hero-feat"><i class="fa-solid fa-circle-check"></i> Ward & Bed Management</div>
+          </div>
+        </div>
+        <div class="hero-circles"></div>
+      </div>
+
+      <!-- Form Panel -->
+      <div class="login-form-panel">
+        <h2>Welcome Back 👋</h2>
+        <p class="subtitle">Sign in to your HMS account to continue</p>
+
+        <div class="login-error" id="loginError">
+          <i class="fa-solid fa-triangle-exclamation"></i>
+          <span id="loginErrorMsg">Invalid credentials.</span>
+        </div>
+
+        <form class="login-form" id="loginForm" onsubmit="handleLogin(event)">
+          <div class="form-group">
+            <label for="loginEmail">Email Address</label>
+            <div class="input-wrap">
+              <i class="fa-solid fa-envelope"></i>
+              <input type="email" id="loginEmail" placeholder="admin@hms.com" required autocomplete="username"/>
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="loginPassword">Password</label>
+            <div class="input-wrap">
+              <i class="fa-solid fa-lock"></i>
+              <input type="password" id="loginPassword" placeholder="Enter your password" required autocomplete="current-password"/>
+              <button type="button" class="toggle-pw" onclick="togglePw()" id="togglePwBtn">
+                <i class="fa-solid fa-eye" id="pwIcon"></i>
+              </button>
+            </div>
+          </div>
+          <button type="submit" class="login-btn" id="loginBtn">
+            <i class="fa-solid fa-right-to-bracket"></i> Sign In
+          </button>
+        </form>
+
+        <div class="demo-creds">
+          <strong>Demo Credentials</strong>
+          <div class="cred-row">
+            <span>Admin: <strong>admin@hms.com</strong> / <strong>admin123</strong></span>
+            <span class="fill-demo" onclick="fillDemo('admin@hms.com','admin123')">Use</span>
+          </div>
+          <div class="cred-row">
+            <span>Staff: <strong>sarah@hms.com</strong> / <strong>pass123</strong></span>
+            <span class="fill-demo" onclick="fillDemo('sarah@hms.com','pass123')">Use</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/db.js"></script>
+  <script src="js/auth.js"></script>
+  <script>
+    // Init DB on first load
+    seedDatabase();
+
+    // Redirect if already logged in
+    if (Auth.getSession()) window.location.href = 'dashboard.html';
+
+    function handleLogin(e) {
+      e.preventDefault();
+      const email = document.getElementById('loginEmail').value.trim();
+      const password = document.getElementById('loginPassword').value;
+      const btn = document.getElementById('loginBtn');
+      btn.innerHTML = '<i class="fa-solid fa-spinner animate-spin"></i> Signing in...';
+      btn.disabled = true;
+      setTimeout(() => {
+        const result = Auth.login(email, password);
+        if (result.ok) {
+          btn.innerHTML = '<i class="fa-solid fa-check"></i> Success!';
+          setTimeout(() => { window.location.href = 'dashboard.html'; }, 500);
+        } else {
+          document.getElementById('loginError').classList.add('show');
+          document.getElementById('loginErrorMsg').textContent = result.msg;
+          btn.innerHTML = '<i class="fa-solid fa-right-to-bracket"></i> Sign In';
+          btn.disabled = false;
+        }
+      }, 600);
+    }
+
+    function togglePw() {
+      const inp = document.getElementById('loginPassword');
+      const icon = document.getElementById('pwIcon');
+      if (inp.type === 'password') { inp.type = 'text'; icon.className = 'fa-solid fa-eye-slash'; }
+      else { inp.type = 'password'; icon.className = 'fa-solid fa-eye'; }
+    }
+
+    function fillDemo(email, pw) {
+      document.getElementById('loginEmail').value = email;
+      document.getElementById('loginPassword').value = pw;
+    }
+  </script>
+</body>
+</html>
