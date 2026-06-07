@@ -199,7 +199,6 @@ function renderPagination(containerId, currentPage, totalPages, totalItems, perP
 function printContent(html, title = 'HMS Print') {
   const w = window.open('', '_blank');
   w.document.write(`<!DOCTYPE html><html><head><title>${title}</title>
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
   <style>
     body{font-family:Arial,sans-serif;padding:30px;color:#111;background:#fff;}
     h1{color:#1a3a6b;border-bottom:2px solid #1a3a6b;padding-bottom:8px;margin-bottom:16px;}
