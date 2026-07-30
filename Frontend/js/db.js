@@ -75,26 +75,27 @@ const DB = (() => {
  * Seed initial data if database is empty
  */
 function seedDatabase() {
-  // Only seed if no patients exist
-  if (DB.count('patients') > 0) return;
+  // Seed users if missing
+  if (DB.count('users') === 0) {
+    DB.insert('users', { id: 'admin', name: 'Dr. Admin', role: 'admin', email: 'admin@hms.com', password: 'admin123', avatar: 'A' });
+    DB.insert('users', { id: 'rec1',  name: 'Sarah Johnson', role: 'receptionist', email: 'sarah@hms.com', password: 'pass123', avatar: 'S' });
+  }
 
-  // Seed users
-  DB.insert('users', { id: 'admin', name: 'Dr. Admin', role: 'admin', email: 'admin@hms.com', password: 'admin123', avatar: 'A' });
-  DB.insert('users', { id: 'rec1',  name: 'Sarah Johnson', role: 'receptionist', email: 'sarah@hms.com', password: 'pass123', avatar: 'S' });
-
-  // Seed settings
-  DB.setAll('settings', [{
-    id: 'main',
-    hospitalName: 'MediCare General Hospital',
-    address: '123 Healthcare Blvd, Medical City, HC 45678',
-    phone: '+1 (555) 123-4567',
-    email: 'info@medicarehospital.com',
-    website: 'www.medicarehospital.com',
-    emergencyNo: '+1 (555) 911-0000',
-    currency: 'USD',
-    timezone: 'America/New_York',
-    beds: 150
-  }]);
+  // Seed settings if missing
+  if (DB.count('settings') === 0) {
+    DB.setAll('settings', [{
+      id: 'main',
+      hospitalName: 'MediCare General Hospital',
+      address: '123 Healthcare Blvd, Medical City, HC 45678',
+      phone: '+1 (555) 123-4567',
+      email: 'info@medicarehospital.com',
+      website: 'www.medicarehospital.com',
+      emergencyNo: '+1 (555) 911-0000',
+      currency: 'USD',
+      timezone: 'America/New_York',
+      beds: 150
+    }]);
+  }
 
   // Seed doctors
   const doctors = [
