@@ -181,25 +181,10 @@ function seedDatabase() {
   });
 
   // Seed lab tests
-  const testTypes = ['Complete Blood Count','Lipid Panel','Blood Glucose','Thyroid Function','Liver Function','Kidney Function','Urinalysis','HbA1c','Chest X-Ray','ECG'];
-  const labStatuses = ['pending','in-progress','completed','completed'];
-  for (let i = 0; i < 20; i++) {
-    const pat = allPatients[Math.floor(Math.random() * allPatients.length)];
-    const doc = allDoctors[Math.floor(Math.random() * allDoctors.length)];
-    const st  = labStatuses[Math.floor(Math.random() * labStatuses.length)];
-    const offset = Math.floor(Math.random() * 20) - 10;
-    const d = new Date(today); d.setDate(today.getDate() + offset);
-    DB.insert('labs', {
-      patientId: pat.id, patientName: pat.name,
-      doctorId: doc.id, doctorName: doc.name,
-      testName: testTypes[Math.floor(Math.random() * testTypes.length)],
-      date: d.toISOString().split('T')[0],
-      status: st,
-      priority: Math.random() < 0.2 ? 'urgent' : 'routine',
-      result: st === 'completed' ? 'Normal range. No abnormalities detected.' : '',
-      fee: Math.floor(Math.random() * 8 + 2) * 25
-    });
-  }
+  // Labs: destructive reset requested — clear any existing lab records
+  // NOTE: This intentionally removes all lab entries so the counts show zero.
+  // If you want to re-enable seeding in future, restore the previous block.
+  DB.setAll('labs', []);
 
   // Seed prescriptions
   const meds = [
