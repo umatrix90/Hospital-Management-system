@@ -93,6 +93,7 @@ function loadLabTable() {
         <td>${statusBadge(l.status)}</td>
         <td>
           <div class="flex gap-2">
+            <button class="btn btn-ghost btn-sm btn-icon" onclick="analyzeLabWithAI('${l.id}')" title="Analyze with AI" style="color:#a78bfa"><i class="fa-solid fa-wand-magic-sparkles"></i></button>
             ${l.status!=='completed'?`<button class="btn btn-ghost btn-sm" onclick="openLabResult('${l.id}')" title="Add Result" style="color:var(--accent)"><i class="fa-solid fa-flask-vial"></i></button>`:''}
             <button class="btn btn-ghost btn-sm btn-icon" onclick="viewLabResult('${l.id}')" title="View"><i class="fa-solid fa-eye"></i></button>
             <button class="btn btn-ghost btn-sm btn-icon" style="color:var(--danger)" onclick="deleteLab('${l.id}')" title="Delete"><i class="fa-solid fa-trash"></i></button>
@@ -212,10 +213,24 @@ function viewLabResult(id) {
     </div>
     <div style="background:var(--glass);border-radius:10px;padding:14px">
       <div class="text-xs text-muted mb-2" style="text-transform:uppercase;letter-spacing:.5px">Result / Findings</div>
-      <div style="font-size:0.87rem;line-height:1.6">${l.result||'<span style="color:var(--text-muted)">No results recorded yet</span>'}</div>
     </div>`;
-  openModal('Lab Test Details', body, `<button class="btn btn-ghost" onclick="closeModal()">Close</button>
+  openModal('Lab Test Details', body, `
+    <button class="btn btn-ghost" onclick="closeModal()">Close</button>
+    <button class="btn btn-primary" onclick="closeModal();analyzeLabWithAI('${id}')"><i class="fa-solid fa-wand-magic-sparkles"></i> AI Diagnosis & Medicines</button>
     ${l.status!=='completed'?`<button class="btn btn-primary" onclick="closeModal();openLabResult('${id}')"><i class="fa-solid fa-pen"></i> Add Result</button>`:''}`);
+}
+
+function analyzeLabWithAI(id) {
+  const l = DB.getById('labs', id);
+  if (!l) return;
+  navigate('ai-analyzer');
+  setTimeout(() => {
+    const text = `PATIENT: ${l.patientName}\nTEST: ${l.testName}\nDOCTOR: ${l.doctorName}\nDATE: ${l.date}\nFINDINGS & RESULTS:\n${l.result || 'Test ordered for ' + l.testName + '. Evaluating clinical biomarkers and indications.'}`;
+    const txtArea = document.getElementById('aiReportText');
+    if (txtArea) txtArea.value = text;
+    AIAnalyzer.startAnalysis();
+    showToast(`Analyzing ${l.testName} report for ${l.patientName} with AI...`, 'info');
+  }, 300);
 }
 
 function deleteLab(id) {

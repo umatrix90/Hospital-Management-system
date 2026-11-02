@@ -80,20 +80,7 @@
       font-size: 0.84rem; color: rgba(255,255,255,0.6);
     }
     .hero-feat i { color: var(--accent-3); font-size: 0.9rem; }
-    .hero-circles {
-      position: absolute; bottom: -40px; right: -40px;
-      width: 200px; height: 200px;
-      border-radius: 50%;
-      border: 40px solid rgba(79,142,247,0.07);
-      pointer-events: none;
-    }
-    .hero-circles::after {
-      content: '';
-      position: absolute;
-      inset: -60px;
-      border-radius: 50%;
-      border: 30px solid rgba(124,58,237,0.05);
-    }
+    /* Decorative hero circles removed per request */
     .login-form-panel {
       padding: 50px 44px;
       display: flex;
@@ -202,6 +189,7 @@
           </div>
           <p class="hero-desc">Streamline patient care, appointments, billing and clinical operations — all from one powerful dashboard.</p>
           <div class="hero-features">
+            <div class="hero-feat" style="color:#c4b5fd;font-weight:700"><i class="fa-solid fa-wand-magic-sparkles" style="color:#a78bfa"></i> AI Doctor Report & Prescription Analyzer</div>
             <div class="hero-feat"><i class="fa-solid fa-circle-check"></i> Patient & Doctor Management</div>
             <div class="hero-feat"><i class="fa-solid fa-circle-check"></i> Appointments & Scheduling</div>
             <div class="hero-feat"><i class="fa-solid fa-circle-check"></i> Prescriptions & Lab Tests</div>
@@ -209,7 +197,6 @@
             <div class="hero-feat"><i class="fa-solid fa-circle-check"></i> Ward & Bed Management</div>
           </div>
         </div>
-        <div class="hero-circles"></div>
       </div>
 
       <!-- Form Panel -->

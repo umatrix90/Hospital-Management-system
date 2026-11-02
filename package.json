@@ -1,0 +1,21 @@
+{
+  "name": "medicare-hospital-management-system",
+  "version": "1.0.0",
+  "description": "Complete Full-Stack Hospital Management System (Frontend + Node.js Express REST Backend)",
+  "scripts": {
+    "start": "cd Backend && npm start",
+    "server": "cd Backend && npm start",
+    "dev": "cd Backend && npm run dev",
+    "test": "cd Backend && npm test"
+  },
+  "keywords": [
+    "hms",
+    "hospital-management-system",
+    "healthcare",
+    "express",
+    "nodejs"
+  ],
+  "author": "MediCare Development Team",
+  "license": "ISC"
+}
+

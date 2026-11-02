@@ -15,7 +15,7 @@ MediCare General Hospital requires a comprehensive, user-friendly digital soluti
 
 ## Solution Overview
 
-The Hospital Management System (HMS) is a web-based application designed to digitize and automate hospital operations. Built using modern web technologies, the system provides a centralized platform for managing all aspects of hospital administration and clinical activities. The solution leverages HTML5, CSS3, and JavaScript for the frontend, with localStorage serving as the data persistence layer, making it lightweight and deployable without server-side infrastructure.
+The Hospital Management System (HMS) is a web-based application designed to digitize and automate hospital operations. Built using modern web technologies, the system provides a centralized platform for managing all aspects of hospital administration and clinical activities. The solution features a full-stack architecture with HTML5, CSS3, and JavaScript on the frontend, and a high-performance Node.js & Express.js REST API on the backend. Data persistence is managed via an enterprise JSON database engine with atomic writes, complete ACID guarantees, and seamless hybrid client-server synchronization, with localStorage acting as an offline fallback.
 
 ## Features
 
@@ -76,7 +76,9 @@ flowchart TD
     L --> O
     M --> O
     N --> O
-    O --> P[localStorage DB]
+    O --> P[REST API Server / Node.js Express]
+    P --> Q[Persistent Database File & Memory Cache]
+    O -.->|Offline Fallback| R[Client localStorage]
 ```
 
 ## Entity-Relationship Diagram

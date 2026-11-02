@@ -56,6 +56,28 @@ function renderDashboard() {
       <div class="flex gap-2">
         <button class="btn btn-ghost btn-sm" onclick="navigate('reports')"><i class="fa-solid fa-chart-line"></i> View Reports</button>
         <button class="btn btn-primary btn-sm" onclick="navigate('appointments')"><i class="fa-solid fa-plus"></i> New Appointment</button>
+    </div>
+
+    <!-- AI Quick Action Banner -->
+    <div class="ai-hero-banner" style="margin-bottom:20px;padding:18px 24px">
+      <div class="ai-hero-content">
+        <div style="display:flex;align-items:center;gap:14px">
+          <div class="ai-hero-sparkle"><i class="fa-solid fa-wand-magic-sparkles"></i></div>
+          <div>
+            <div style="display:flex;align-items:center;gap:8px">
+              <h3 style="font-size:1.15rem;font-weight:700;color:#ffffff;margin:0">AI Doctor Report Analyzer & Diagnosis Assistant</h3>
+              <span class="ai-badge">SMART AI</span>
+            </div>
+            <p style="color:rgba(255,255,255,0.7);font-size:0.83rem;margin-top:2px">
+              Upload any medical report or prescription to detect diseases, recommended medicines, diet precautions & Hindi explanation.
+            </p>
+          </div>
+        </div>
+        <div style="display:flex;gap:10px">
+          <button class="btn btn-primary" onclick="navigate('ai-analyzer')">
+            <i class="fa-solid fa-wand-magic-sparkles"></i> Open AI Analyzer
+          </button>
+        </div>
       </div>
     </div>
 

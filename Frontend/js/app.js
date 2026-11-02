@@ -30,6 +30,7 @@ const pageMeta = {
   billing:      { title: 'Billing',       sub: 'Invoices & payments' },
   reports:      { title: 'Reports',       sub: 'Analytics & insights' },
   settings:     { title: 'Settings',      sub: 'System configuration' },
+  'ai-analyzer':{ title: 'AI Report Analyzer', sub: 'Instant Disease Diagnosis & Prescription Recommendations' },
 };
 
 const pageRenderers = {
@@ -43,6 +44,7 @@ const pageRenderers = {
   billing:      () => renderBilling(),
   reports:      () => renderReports(),
   settings:     () => renderSettings(),
+  'ai-analyzer':() => renderAIAnalyzer(),
 };
 
 function navigate(page) {
@@ -211,6 +213,34 @@ function printContent(html, title = 'HMS Print') {
   w.document.close();
 }
 
+// ── BACKEND STATUS MONITOR ──
+async function checkBackendConnection() {
+  const badge = document.getElementById('backendBadge');
+  if (!badge) return;
+  try {
+    const res = await fetch(`${API_BASE}/health`);
+    if (res.ok) {
+      badge.style.display = 'inline-flex';
+      badge.innerHTML = `<span style="width:7px;height:7px;border-radius:50%;background:#10b981;box-shadow:0 0 6px #10b981"></span><span>Backend Online</span>`;
+      badge.style.background = 'rgba(16,185,129,0.12)';
+      badge.style.color = '#10b981';
+      badge.style.borderColor = 'rgba(16,185,129,0.25)';
+      badge.title = 'Connected to Node.js Express REST Backend API';
+    } else {
+      throw new Error();
+    }
+  } catch {
+    badge.style.display = 'inline-flex';
+    badge.innerHTML = `<span style="width:7px;height:7px;border-radius:50%;background:#94a3b8"></span><span>Local DB</span>`;
+    badge.style.background = 'rgba(148,163,184,0.1)';
+    badge.style.color = '#94a3b8';
+    badge.style.borderColor = 'rgba(148,163,184,0.2)';
+    badge.title = 'Running in standalone offline/localStorage mode';
+  }
+}
+
 // ── INIT ──
 seedDatabase();
 renderDashboard();
+checkBackendConnection();
+setInterval(checkBackendConnection, 15000);

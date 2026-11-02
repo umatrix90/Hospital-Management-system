@@ -7,8 +7,10 @@
   <meta name="description" content="MediCare Healthcare Management System Dashboard"/>
   <link rel="stylesheet" href="css/style.css"/>
   <link rel="stylesheet" href="css/animations.css"/>
+  <link rel="stylesheet" href="css/ai-analyzer.css"/>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
   <script src="js/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 </head>
 <body>
 <div class="app-layout">
@@ -24,6 +26,14 @@
       <div class="nav-section-label">Main</div>
       <button class="nav-item active" data-page="dashboard" onclick="navigate('dashboard')">
         <i class="fa-solid fa-gauge-high"></i> Dashboard
+      </button>
+
+      <div class="nav-section-label" style="display:flex;align-items:center;justify-content:space-between">
+        <span>AI Diagnostics</span>
+        <span class="ai-badge" style="font-size:0.58rem;padding:2px 6px">LIVE AI</span>
+      </div>
+      <button class="nav-item ai-nav-item" data-page="ai-analyzer" onclick="navigate('ai-analyzer')">
+        <i class="fa-solid fa-wand-magic-sparkles"></i> AI Report Analyzer
       </button>
 
       <div class="nav-section-label">Clinical</div>
@@ -83,6 +93,10 @@
         <input type="text" id="globalSearch" placeholder="Search patients, doctors..." oninput="globalSearchHandler(this.value)"/>
       </div>
       <div class="topbar-actions">
+        <div id="backendBadge" style="display:none;align-items:center;gap:6px;font-size:0.75rem;padding:4px 10px;border-radius:20px;border:1px solid transparent;font-weight:600;cursor:default;">
+          <span style="width:7px;height:7px;border-radius:50%"></span>
+          <span>Connecting...</span>
+        </div>
         <div class="icon-btn" id="notifBtn" title="Notifications">
           <i class="fa-solid fa-bell"></i>
           <span class="badge-dot"></span>
@@ -127,6 +141,9 @@
       <!-- ══ SETTINGS PAGE ══ -->
       <div class="page" id="page-settings"></div>
 
+      <!-- ══ AI REPORT ANALYZER PAGE ══ -->
+      <div class="page" id="page-ai-analyzer"></div>
+
     </main>
   </div>
 </div>
@@ -159,6 +176,7 @@
 <script src="js/billing.js"></script>
 <script src="js/reports.js"></script>
 <script src="js/settings.js"></script>
+<script src="js/ai-analyzer.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

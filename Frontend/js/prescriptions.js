@@ -8,7 +8,10 @@ function renderPrescriptions() {
   el.innerHTML = `
     <div class="page-header">
       <div class="page-header-left"><h2>Prescriptions</h2><p>Create and manage patient prescriptions</p></div>
-      <button class="btn btn-primary" onclick="openRxModal()"><i class="fa-solid fa-plus"></i> New Prescription</button>
+      <div class="flex gap-2">
+        <button class="btn btn-ghost" onclick="navigate('ai-analyzer')" style="border:1px solid rgba(124,58,237,0.3)"><i class="fa-solid fa-wand-magic-sparkles" style="color:#a78bfa"></i> AI Prescription Helper</button>
+        <button class="btn btn-primary" onclick="openRxModal()"><i class="fa-solid fa-plus"></i> New Prescription</button>
+      </div>
     </div>
     <div class="card">
       <div class="card-header">
@@ -69,11 +72,11 @@ function loadRxTable() {
 
 function setRxPage(p) { rxPage = p; loadRxTable(); }
 
-function openRxModal(id = null) {
-  const rx       = id ? DB.getById('prescriptions', id) : null;
+function openRxModal(id = null, prefill = null) {
+  const rx       = id ? DB.getById('prescriptions', id) : (prefill || null);
   const patients = DB.getAll('patients').filter(p=>p.status==='active');
   const doctors  = DB.getAll('doctors').filter(d=>d.status==='active');
-  const meds     = rx?.medications || [{ name:'', dose:'', freq:'', dur:'' }];
+  const meds     = rx?.medications?.length ? rx.medications : [{ name:'', dose:'', freq:'', dur:'' }];
   const body = `
     <div class="form-grid">
       <div class="form-group">

@@ -6,7 +6,7 @@ seedDatabase();
 // Redirect if already logged in
 if (Auth.getSession()) window.location.href = 'dashboard.html';
 
-function handleLogin(e) {
+async function handleLogin(e) {
   e.preventDefault();
   const email = document.getElementById('loginEmail').value.trim();
   const password = document.getElementById('loginPassword').value;
@@ -14,18 +14,23 @@ function handleLogin(e) {
   btn.innerHTML = '<i class="fa-solid fa-spinner animate-spin"></i> Signing in...';
   btn.disabled = true;
 
-  setTimeout(() => {
-    const result = Auth.login(email, password);
+  try {
+    const result = await Auth.login(email, password);
     if (result.ok) {
       btn.innerHTML = '<i class="fa-solid fa-check"></i> Success!';
-      setTimeout(() => { window.location.href = 'dashboard.html'; }, 500);
+      setTimeout(() => { window.location.href = 'dashboard.html'; }, 400);
     } else {
       document.getElementById('loginError').classList.add('show');
       document.getElementById('loginErrorMsg').textContent = result.msg;
       btn.innerHTML = '<i class="fa-solid fa-right-to-bracket"></i> Sign In';
       btn.disabled = false;
     }
-  }, 600);
+  } catch (err) {
+    document.getElementById('loginError').classList.add('show');
+    document.getElementById('loginErrorMsg').textContent = 'An unexpected error occurred during sign in.';
+    btn.innerHTML = '<i class="fa-solid fa-right-to-bracket"></i> Sign In';
+    btn.disabled = false;
+  }
 }
 
 function togglePw() {

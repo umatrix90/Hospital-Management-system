@@ -14,6 +14,7 @@ function renderSettings() {
       <button class="tab-btn active" onclick="switchSettingsTab('hospital',this)"><i class="fa-solid fa-hospital"></i> Hospital Profile</button>
       <button class="tab-btn" onclick="switchSettingsTab('users',this)"><i class="fa-solid fa-users-gear"></i> User Management</button>
       <button class="tab-btn" onclick="switchSettingsTab('system',this)"><i class="fa-solid fa-sliders"></i> System</button>
+      <button class="tab-btn" onclick="switchSettingsTab('ai',this)"><i class="fa-solid fa-wand-magic-sparkles"></i> AI Diagnostics</button>
       <button class="tab-btn" onclick="switchSettingsTab('data',this)"><i class="fa-solid fa-database"></i> Data</button>
     </div>
 
@@ -136,8 +137,72 @@ function renderSettings() {
         </div>
       </div>
     </div>
+
+    <!-- AI Diagnostics Tab -->
+    <div id="stab-ai" class="tab-pane">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title"><i class="fa-solid fa-robot"></i> AI Medical Diagnostic Engine Configuration</div>
+          <span class="ai-badge">SMART ENGINE</span>
+        </div>
+        <div class="card-body">
+          <p style="color:var(--text-secondary);font-size:0.85rem;margin-bottom:20px">
+            Configure Google Gemini multimodal API keys, analysis models, and default language for report interpretations.
+          </p>
+          <div class="form-grid">
+            <div class="form-group form-full">
+              <label>Google Gemini API Key (Optional for Live Gemini 1.5/2.5)</label>
+              <input type="password" id="stgAiApiKey" placeholder="AIzaSy... (Leave empty to use built-in Smart Clinical AI)"/>
+              <div style="font-size:0.75rem;color:var(--text-secondary);margin-top:4px">
+                When left blank, the system automatically uses the built-in clinical rule engine with 150+ biomarkers locally without needing any API key.
+              </div>
+            </div>
+            <div class="form-group">
+              <label>Gemini AI Model</label>
+              <select id="stgAiModel">
+                <option value="gemini-1.5-flash">gemini-1.5-flash (Fast & Accurate)</option>
+                <option value="gemini-1.5-pro">gemini-1.5-pro (In-depth Medical Reasoning)</option>
+                <option value="gemini-2.0-flash">gemini-2.0-flash (Gemini 2.0 Next-Gen)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Default Diagnostic Language</label>
+              <select id="stgAiLang">
+                <option value="en">English (Clinical Terms)</option>
+                <option value="hi">Hindi (सरल हिंदी में समझें)</option>
+              </select>
+            </div>
+          </div>
+          <div style="margin-top:20px;display:flex;gap:12px;align-items:center">
+            <button class="btn btn-primary" onclick="saveAISettingsFromTab()"><i class="fa-solid fa-save"></i> Save AI Settings</button>
+            <button class="btn btn-ghost" onclick="navigate('ai-analyzer')"><i class="fa-solid fa-arrow-up-right-from-square"></i> Open AI Analyzer</button>
+          </div>
+        </div>
+      </div>
+    </div>
   `;
   loadUsersTable();
+  initAISettingsTab();
+}
+
+function initAISettingsTab() {
+  try {
+    const cfg = JSON.parse(localStorage.getItem('hms_ai_config')) || {};
+    const keyEl = document.getElementById('stgAiApiKey');
+    const modEl = document.getElementById('stgAiModel');
+    const lngEl = document.getElementById('stgAiLang');
+    if (keyEl && cfg.apiKey) keyEl.value = cfg.apiKey;
+    if (modEl && cfg.model) modEl.value = cfg.model;
+    if (lngEl && cfg.defaultLang) lngEl.value = cfg.defaultLang;
+  } catch(e){}
+}
+
+function saveAISettingsFromTab() {
+  const apiKey = document.getElementById('stgAiApiKey').value.trim();
+  const model = document.getElementById('stgAiModel').value;
+  const defaultLang = document.getElementById('stgAiLang').value;
+  localStorage.setItem('hms_ai_config', JSON.stringify({ apiKey, model, defaultLang }));
+  showToast('AI Diagnostic settings saved successfully!', 'success');
 }
 
 function switchSettingsTab(tab, btn) {

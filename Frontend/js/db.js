@@ -3,8 +3,18 @@
  * All data is stored as JSON in localStorage.
  */
 
+/**
+ * db.js — Hybrid Client Data Layer & REST Backend Synchronization
+ * Maintains instant synchronous local state while syncing seamlessly with the Node.js Express backend.
+ */
+
+const API_BASE = (window.location.protocol.startsWith('http') && window.location.port === '5000')
+  ? '/api'
+  : 'http://localhost:5000/api';
+
 const DB = (() => {
   const PREFIX = 'hms_';
+  let isBackendConnected = false;
 
   const key = (table) => PREFIX + table;
 
@@ -32,6 +42,10 @@ const DB = (() => {
     };
     data.push(newRecord);
     setAll(table, data);
+
+    // Sync to Backend asynchronously in the background
+    syncToBackend('POST', table, '', newRecord);
+
     return newRecord;
   }
 
@@ -41,12 +55,19 @@ const DB = (() => {
     if (idx === -1) return null;
     data[idx] = { ...data[idx], ...updates, updatedAt: new Date().toISOString() };
     setAll(table, data);
+
+    // Sync to Backend asynchronously in the background
+    syncToBackend('PUT', table, id, updates);
+
     return data[idx];
   }
 
   function remove(table, id) {
     const data = getAll(table).filter(r => r.id !== id);
     setAll(table, data);
+
+    // Sync to Backend asynchronously in the background
+    syncToBackend('DELETE', table, id);
   }
 
   function query(table, filterFn) {
@@ -67,8 +88,70 @@ const DB = (() => {
     tables.forEach(t => localStorage.removeItem(key(t)));
   }
 
-  return { getAll, setAll, getById, insert, update, remove, query, count, generateId, clearAll };
+  // ── Background Network Sync ──
+  function syncToBackend(method, table, id = '', body = null) {
+    const endpointMap = {
+      patients: '/patients',
+      doctors: '/doctors',
+      appointments: '/appointments',
+      prescriptions: '/prescriptions',
+      labs: '/labs',
+      wards: '/wards',
+      billing: '/billing',
+      settings: '/settings',
+      activity: '/activity',
+      users: '/auth/register'
+    };
+
+    const route = endpointMap[table];
+    if (!route) return;
+
+    const url = `${API_BASE}${route}${id ? '/' + id : ''}`;
+    const token = sessionStorage.getItem('hms_token');
+    const headers = { 'Content-Type': 'application/json' };
+    if (token) headers['Authorization'] = `Bearer ${token}`;
+
+    fetch(url, {
+      method,
+      headers,
+      body: body ? JSON.stringify(body) : undefined
+    }).catch(() => {
+      // Offline fallback: continues running locally seamlessly
+    });
+  }
+
+  // Auto-synchronize full database with live backend on startup
+  async function syncWithBackend() {
+    try {
+      const res = await fetch(`${API_BASE}/sync`, { method: 'GET' });
+      if (!res.ok) return false;
+      const json = await res.json();
+      if (json && json.success && json.data) {
+        isBackendConnected = true;
+        const serverData = json.data;
+        Object.keys(serverData).forEach(table => {
+          if (Array.isArray(serverData[table])) {
+            setAll(table, serverData[table]);
+          }
+        });
+        console.log('[HMS] Successfully synchronized local database with Live Backend API.');
+        return true;
+      }
+    } catch {
+      console.log('[HMS] Running in standalone offline/localStorage mode.');
+    }
+    return false;
+  }
+
+  function isConnected() {
+    return isBackendConnected;
+  }
+
+  return { getAll, setAll, getById, insert, update, remove, query, count, generateId, clearAll, syncWithBackend, isConnected };
 })();
+
+// Trigger background synchronization with the backend server
+DB.syncWithBackend();
 
 
 /**
