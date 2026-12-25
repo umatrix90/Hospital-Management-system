@@ -1,8 +1,8 @@
 const db = require('../database/db');
 
-exports.getAll = (req, res) => {
+exports.getAll = async (req, res) => {
   const { status, patientId, search } = req.query;
-  let billing = db.getAll('billing');
+  let billing = await db.getAll('billing');
 
   if (status && status !== 'all') {
     billing = billing.filter(b => b.status === status);
@@ -29,8 +29,8 @@ exports.getAll = (req, res) => {
   });
 };
 
-exports.getStats = (req, res) => {
-  const billing = db.getAll('billing');
+exports.getStats = async (req, res) => {
+  const billing = await db.getAll('billing');
   const totalInvoices = billing.length;
   const paidInvoices = billing.filter(b => b.status === 'paid');
   const pendingInvoices = billing.filter(b => b.status === 'pending');
@@ -50,22 +50,22 @@ exports.getStats = (req, res) => {
   });
 };
 
-exports.getById = (req, res) => {
-  const invoice = db.getById('billing', req.params.id);
+exports.getById = async (req, res) => {
+  const invoice = await db.getById('billing', req.params.id);
   if (!invoice) {
     return res.status(404).json({ success: false, message: 'Invoice not found' });
   }
   res.json({ success: true, data: invoice });
 };
 
-exports.create = (req, res) => {
+exports.create = async (req, res) => {
   const { patientId, patientName, doctorId, doctorName, appointmentId, date, items, taxRate, status, paymentMethod } = req.body;
   if (!patientId || !items || !Array.isArray(items) || items.length === 0) {
     return res.status(400).json({ success: false, message: 'Patient and at least one bill item are required.' });
   }
 
-  const patient = db.getById('patients', patientId);
-  const doctor = doctorId ? db.getById('doctors', doctorId) : null;
+  const patient = await db.getById('patients', patientId);
+  const doctor = doctorId ? await db.getById('doctors', doctorId) : null;
 
   const subtotal = items.reduce((sum, it) => sum + (Number(it.amount) || 0), 0);
   const taxPct = taxRate !== undefined ? Number(taxRate) : 0.08;
@@ -73,7 +73,8 @@ exports.create = (req, res) => {
   const total = Math.round((subtotal + tax) * 100) / 100;
 
   const isPaid = status === 'paid';
-  const newInvoice = db.insert('billing', {
+  const newInvoice = await db.insert('billing', {
+    id: req.body.id,
     patientId,
     patientName: patientName || (patient ? patient.name : 'Unknown Patient'),
     doctorId: doctorId || '',
@@ -84,12 +85,11 @@ exports.create = (req, res) => {
     subtotal,
     tax,
     total,
-    status: isPaid ? 'paid' : 'pending',
-    paymentMethod: isPaid ? (paymentMethod || 'Cash') : null,
-    paidAt: isPaid ? new Date().toISOString() : null
+    ...(isPaid ? { status: 'paid', paymentMethod: paymentMethod || 'Cash', paidAt: new Date().toISOString() } :
+      (status === 'pending' || status === 'partial' ? { status, paymentMethod: null, paidAt: null } : {}))
   });
 
-  db.insert('activity', {
+  await db.insert('activity', {
     type: 'billing',
     msg: `New invoice #${newInvoice.id} generated for ${newInvoice.patientName} ($${total})`,
     time: new Date().toISOString()
@@ -102,22 +102,22 @@ exports.create = (req, res) => {
   });
 };
 
-exports.markPaid = (req, res) => {
+exports.markPaid = async (req, res) => {
   const { id } = req.params;
   const { paymentMethod } = req.body;
 
-  const invoice = db.getById('billing', id);
+  const invoice = await db.getById('billing', id);
   if (!invoice) {
     return res.status(404).json({ success: false, message: 'Invoice not found' });
   }
 
-  const updated = db.update('billing', id, {
+  const updated = await db.update('billing', id, {
     status: 'paid',
     paymentMethod: paymentMethod || 'Cash',
     paidAt: new Date().toISOString()
   });
 
-  db.insert('activity', {
+  await db.insert('activity', {
     type: 'billing',
     msg: `Invoice #${id} marked as paid via ${paymentMethod || 'Cash'} ($${invoice.total})`,
     time: new Date().toISOString()
@@ -130,14 +130,14 @@ exports.markPaid = (req, res) => {
   });
 };
 
-exports.update = (req, res) => {
+exports.update = async (req, res) => {
   const { id } = req.params;
-  const existing = db.getById('billing', id);
+  const existing = await db.getById('billing', id);
   if (!existing) {
     return res.status(404).json({ success: false, message: 'Invoice not found' });
   }
 
-  const updated = db.update('billing', id, req.body);
+  const updated = await db.update('billing', id, req.body);
   res.json({
     success: true,
     message: 'Invoice updated',
@@ -145,14 +145,14 @@ exports.update = (req, res) => {
   });
 };
 
-exports.delete = (req, res) => {
+exports.delete = async (req, res) => {
   const { id } = req.params;
-  const existing = db.getById('billing', id);
+  const existing = await db.getById('billing', id);
   if (!existing) {
     return res.status(404).json({ success: false, message: 'Invoice not found' });
   }
 
-  db.remove('billing', id);
+  await db.remove('billing', id);
   res.json({
     success: true,
     message: 'Invoice deleted successfully'

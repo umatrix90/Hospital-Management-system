@@ -127,7 +127,7 @@ exports.analyzeReport = async (req, res) => {
   }
 };
 
-exports.chat = (req, res) => {
+exports.chat = async (req, res) => {
   const { message, context } = req.body;
   if (!message) {
     return res.status(400).json({ success: false, message: 'Message is required.' });
@@ -155,10 +155,11 @@ exports.chat = (req, res) => {
   });
 };
 
-exports.saveAnalysis = (req, res) => {
+exports.saveAnalysis = async (req, res) => {
   const { reportTitle, patientName, diagnosis, severity, findings, medications } = req.body;
 
-  const record = db.insert('ai_reports', {
+  const record = await db.insert('ai_reports', {
+    id: req.body.id,
     reportTitle: reportTitle || 'Diagnostic Analysis',
     patientName: patientName || 'Patient',
     diagnosis,
@@ -175,8 +176,8 @@ exports.saveAnalysis = (req, res) => {
   });
 };
 
-exports.getHistory = (req, res) => {
-  const reports = db.getAll('ai_reports');
+exports.getHistory = async (req, res) => {
+  const reports = await db.getAll('ai_reports');
   reports.sort((a, b) => new Date(b.date || 0) - new Date(a.date || 0));
   res.json({
     success: true,

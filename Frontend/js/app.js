@@ -68,6 +68,7 @@ function navigate(page) {
 
   // Render page
   if (pageRenderers[page]) pageRenderers[page]();
+  if (page === 'wards') refreshWardData();
 }
 
 function toggleSidebar() {
@@ -97,6 +98,72 @@ function closeModal() {
 document.getElementById('globalModal').addEventListener('click', function(e) {
   if (e.target === this) closeModal();
 });
+
+// Recent activity is used for the notification list; it is not a push alert.
+const seenActivityKey = 'hms_seen_activity_ids';
+function getSeenActivityIds() {
+  try {
+    const ids = JSON.parse(localStorage.getItem(seenActivityKey) || '[]');
+    return Array.isArray(ids) ? ids : [];
+  } catch { return []; }
+}
+async function getRecentActivity() {
+  const res = await fetch(`${API_BASE}/activity?limit=30`);
+  if (!res.ok) throw new Error('Unable to load recent activity');
+  const data = await res.json();
+  if (!data.success || !Array.isArray(data.data)) throw new Error('Invalid activity response');
+  return data.data;
+}
+async function updateNotificationDot() {
+  const dot = document.getElementById('notifDot');
+  if (!dot) return;
+  try {
+    const activity = await getRecentActivity();
+    const seen = new Set(getSeenActivityIds());
+    dot.hidden = !activity.some(item => item.id && !seen.has(String(item.id)));
+  } catch {
+    dot.hidden = true;
+  }
+}
+async function showNotifications() {
+  openModal('Recent Activity', '<p class="text-muted">Loading activity...</p>', '<button class="btn btn-ghost" onclick="closeModal()">Close</button>');
+  const body = document.getElementById('globalModalBody');
+  try {
+    const activity = await getRecentActivity();
+    if (!document.getElementById('globalModal').classList.contains('open') || document.getElementById('globalModalTitle').textContent !== 'Recent Activity') return;
+    body.replaceChildren();
+    if (!activity.length) {
+      const empty = document.createElement('p');
+      empty.className = 'text-muted';
+      empty.textContent = 'No recent activity yet.';
+      body.appendChild(empty);
+    } else {
+      const list = document.createElement('ul');
+      list.className = 'timeline';
+      activity.forEach(item => {
+        const entry = document.createElement('li');
+        const time = document.createElement('div');
+        const message = document.createElement('div');
+        time.className = 'tl-time';
+        time.textContent = item.time && !Number.isNaN(new Date(item.time).getTime()) ? formatDateTime(item.time) : '';
+        message.className = 'tl-text';
+        message.textContent = item.msg || 'Activity recorded';
+        entry.append(time, message);
+        list.appendChild(entry);
+      });
+      body.appendChild(list);
+    }
+    localStorage.setItem(seenActivityKey, JSON.stringify(activity.filter(item => item.id).map(item => String(item.id))));
+    document.getElementById('notifDot').hidden = true;
+  } catch {
+    if (document.getElementById('globalModalTitle').textContent === 'Recent Activity') body.textContent = 'Unable to load activity. Please check the server connection.';
+  }
+}
+function openAppointmentCalendar() {
+  navigate('appointments');
+  const calendar = document.getElementById('miniCal');
+  if (calendar) calendar.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
 
 // ── TOAST SYSTEM ──
 function showToast(msg, type = 'info', duration = 3500) {
@@ -231,16 +298,20 @@ async function checkBackendConnection() {
     }
   } catch {
     badge.style.display = 'inline-flex';
-    badge.innerHTML = `<span style="width:7px;height:7px;border-radius:50%;background:#94a3b8"></span><span>Local DB</span>`;
+    badge.innerHTML = `<span style="width:7px;height:7px;border-radius:50%;background:#94a3b8"></span><span>Backend Offline</span>`;
     badge.style.background = 'rgba(148,163,184,0.1)';
     badge.style.color = '#94a3b8';
     badge.style.borderColor = 'rgba(148,163,184,0.2)';
-    badge.title = 'Running in standalone offline/localStorage mode';
+    badge.title = 'Server or MySQL is unavailable';
   }
 }
 
 // ── INIT ──
-seedDatabase();
 renderDashboard();
 checkBackendConnection();
 setInterval(checkBackendConnection, 15000);
+updateNotificationDot();
+setInterval(updateNotificationDot, 30000);
+setInterval(() => {
+  if (currentPage === 'wards' && !document.getElementById('globalModal').classList.contains('open')) refreshWardData();
+}, 15000);

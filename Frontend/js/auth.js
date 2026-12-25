@@ -4,7 +4,6 @@ const Auth = (() => {
   const TOKEN_KEY = 'hms_token';
 
   async function login(email, password) {
-    // 1. Try Backend API first if reachable
     try {
       const res = await fetch(`${API_BASE}/auth/login`, {
         method: 'POST',
@@ -16,28 +15,12 @@ const Auth = (() => {
         sessionStorage.setItem(SESSION_KEY, JSON.stringify(data.user));
         if (data.token) sessionStorage.setItem(TOKEN_KEY, data.token);
         return { ok: true, user: data.user };
-      } else if (res.status === 400 || res.status === 401) {
+      } else {
         return { ok: false, msg: data.message || 'Invalid email or password.' };
       }
     } catch {
-      // Backend is offline or not running; fallback to local DB
+      return { ok: false, msg: 'Server unavailable. Start the HMS server and MySQL, then try again.' };
     }
-
-    // 2. Offline / Local fallback
-    const users = DB.getAll('users');
-    const user = users.find(u => u.email.toLowerCase() === email.toLowerCase() && u.password === password);
-    if (!user) return { ok: false, msg: 'Invalid email or password.' };
-
-    const session = {
-      userId: user.id,
-      id: user.id,
-      name: user.name,
-      role: user.role,
-      avatar: user.avatar || user.name.substring(0,2).toUpperCase(),
-      loginAt: new Date().toISOString()
-    };
-    sessionStorage.setItem(SESSION_KEY, JSON.stringify(session));
-    return { ok: true, user: session };
   }
 
   function logout() {

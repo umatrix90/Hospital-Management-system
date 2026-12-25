@@ -1,8 +1,8 @@
 const db = require('../database/db');
 
-exports.getAll = (req, res) => {
+exports.getAll = async (req, res) => {
   const { patientId, doctorId, search } = req.query;
-  let prescriptions = db.getAll('prescriptions');
+  let prescriptions = await db.getAll('prescriptions');
 
   if (patientId) {
     prescriptions = prescriptions.filter(p => p.patientId === patientId);
@@ -29,24 +29,25 @@ exports.getAll = (req, res) => {
   });
 };
 
-exports.getById = (req, res) => {
-  const prescription = db.getById('prescriptions', req.params.id);
+exports.getById = async (req, res) => {
+  const prescription = await db.getById('prescriptions', req.params.id);
   if (!prescription) {
     return res.status(404).json({ success: false, message: 'Prescription not found' });
   }
   res.json({ success: true, data: prescription });
 };
 
-exports.create = (req, res) => {
+exports.create = async (req, res) => {
   const { patientId, patientName, doctorId, doctorName, doctorSpecialty, date, diagnosis, medications, notes } = req.body;
   if (!patientId || !doctorId || !diagnosis) {
     return res.status(400).json({ success: false, message: 'Patient, doctor, and diagnosis are required.' });
   }
 
-  const patient = db.getById('patients', patientId);
-  const doctor = db.getById('doctors', doctorId);
+  const patient = await db.getById('patients', patientId);
+  const doctor = await db.getById('doctors', doctorId);
 
-  const newPrescription = db.insert('prescriptions', {
+  const newPrescription = await db.insert('prescriptions', {
+    id: req.body.id,
     patientId,
     patientName: patientName || (patient ? patient.name : 'Unknown Patient'),
     doctorId,
@@ -58,7 +59,7 @@ exports.create = (req, res) => {
     notes: notes || ''
   });
 
-  db.insert('activity', {
+  await db.insert('activity', {
     type: 'prescription',
     msg: `New prescription issued for ${newPrescription.patientName} by ${newPrescription.doctorName}`,
     time: new Date().toISOString()
@@ -71,14 +72,14 @@ exports.create = (req, res) => {
   });
 };
 
-exports.update = (req, res) => {
+exports.update = async (req, res) => {
   const { id } = req.params;
-  const existing = db.getById('prescriptions', id);
+  const existing = await db.getById('prescriptions', id);
   if (!existing) {
     return res.status(404).json({ success: false, message: 'Prescription not found' });
   }
 
-  const updated = db.update('prescriptions', id, req.body);
+  const updated = await db.update('prescriptions', id, req.body);
 
   res.json({
     success: true,
@@ -87,14 +88,14 @@ exports.update = (req, res) => {
   });
 };
 
-exports.delete = (req, res) => {
+exports.delete = async (req, res) => {
   const { id } = req.params;
-  const existing = db.getById('prescriptions', id);
+  const existing = await db.getById('prescriptions', id);
   if (!existing) {
     return res.status(404).json({ success: false, message: 'Prescription not found' });
   }
 
-  db.remove('prescriptions', id);
+  await db.remove('prescriptions', id);
 
   res.json({
     success: true,

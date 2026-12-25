@@ -1,8 +1,8 @@
 const db = require('../database/db');
 
-exports.getAll = (req, res) => {
+exports.getAll = async (req, res) => {
   const { status, patientId, category, search } = req.query;
-  let labs = db.getAll('labs');
+  let labs = await db.getAll('labs');
 
   if (status && status !== 'all') {
     labs = labs.filter(l => l.status === status);
@@ -32,24 +32,25 @@ exports.getAll = (req, res) => {
   });
 };
 
-exports.getById = (req, res) => {
-  const lab = db.getById('labs', req.params.id);
+exports.getById = async (req, res) => {
+  const lab = await db.getById('labs', req.params.id);
   if (!lab) {
     return res.status(404).json({ success: false, message: 'Lab test not found' });
   }
   res.json({ success: true, data: lab });
 };
 
-exports.create = (req, res) => {
+exports.create = async (req, res) => {
   const { patientId, patientName, doctorId, doctorName, testName, category, date, status, result, normalRange, unit, notes } = req.body;
   if (!patientId || !testName) {
     return res.status(400).json({ success: false, message: 'Patient and test name are required.' });
   }
 
-  const patient = db.getById('patients', patientId);
-  const doctor = doctorId ? db.getById('doctors', doctorId) : null;
+  const patient = await db.getById('patients', patientId);
+  const doctor = doctorId ? await db.getById('doctors', doctorId) : null;
 
-  const newLab = db.insert('labs', {
+  const newLab = await db.insert('labs', {
+    id: req.body.id,
     patientId,
     patientName: patientName || (patient ? patient.name : 'Unknown Patient'),
     doctorId: doctorId || '',
@@ -64,7 +65,7 @@ exports.create = (req, res) => {
     notes: notes || ''
   });
 
-  db.insert('activity', {
+  await db.insert('activity', {
     type: 'lab',
     msg: `Lab test "${testName}" ordered for ${newLab.patientName}`,
     time: new Date().toISOString()
@@ -77,17 +78,17 @@ exports.create = (req, res) => {
   });
 };
 
-exports.update = (req, res) => {
+exports.update = async (req, res) => {
   const { id } = req.params;
-  const existing = db.getById('labs', id);
+  const existing = await db.getById('labs', id);
   if (!existing) {
     return res.status(404).json({ success: false, message: 'Lab test not found' });
   }
 
-  const updated = db.update('labs', id, req.body);
+  const updated = await db.update('labs', id, req.body);
 
   if (req.body.status === 'completed' && existing.status !== 'completed') {
-    db.insert('activity', {
+    await db.insert('activity', {
       type: 'lab',
       msg: `Lab results ready for ${existing.patientName} (${existing.testName})`,
       time: new Date().toISOString()
@@ -101,14 +102,14 @@ exports.update = (req, res) => {
   });
 };
 
-exports.delete = (req, res) => {
+exports.delete = async (req, res) => {
   const { id } = req.params;
-  const existing = db.getById('labs', id);
+  const existing = await db.getById('labs', id);
   if (!existing) {
     return res.status(404).json({ success: false, message: 'Lab test not found' });
   }
 
-  db.remove('labs', id);
+  await db.remove('labs', id);
 
   res.json({
     success: true,

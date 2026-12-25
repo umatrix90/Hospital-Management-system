@@ -1,12 +1,12 @@
 const db = require('../database/db');
 
-exports.getDashboardSummary = (req, res) => {
-  const patients = db.getAll('patients');
-  const doctors = db.getAll('doctors');
-  const appointments = db.getAll('appointments');
-  const wards = db.getAll('wards');
-  const billing = db.getAll('billing');
-  const activity = db.getAll('activity');
+exports.getDashboardSummary = async (req, res) => {
+  const patients = await db.getAll('patients');
+  const doctors = await db.getAll('doctors');
+  const appointments = await db.getAll('appointments');
+  const wards = await db.getAll('wards');
+  const billing = await db.getAll('billing');
+  const activity = await db.getAll('activity');
 
   const today = new Date().toISOString().split('T')[0];
 
@@ -48,8 +48,8 @@ exports.getDashboardSummary = (req, res) => {
   });
 };
 
-exports.getRevenueReport = (req, res) => {
-  const billing = db.getAll('billing');
+exports.getRevenueReport = async (req, res) => {
+  const billing = await db.getAll('billing');
 
   // Breakdown by payment method
   const byMethod = {};
@@ -74,8 +74,8 @@ exports.getRevenueReport = (req, res) => {
   });
 };
 
-exports.getAppointmentReport = (req, res) => {
-  const appointments = db.getAll('appointments');
+exports.getAppointmentReport = async (req, res) => {
+  const appointments = await db.getAll('appointments');
 
   const byStatus = {
     scheduled: 0,
@@ -102,8 +102,8 @@ exports.getAppointmentReport = (req, res) => {
   });
 };
 
-exports.getOccupancyReport = (req, res) => {
-  const wards = db.getAll('wards');
+exports.getOccupancyReport = async (req, res) => {
+  const wards = await db.getAll('wards');
   const wardBreakdown = {};
 
   wards.forEach(w => {

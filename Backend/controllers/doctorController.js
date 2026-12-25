@@ -1,8 +1,8 @@
 const db = require('../database/db');
 
-exports.getAll = (req, res) => {
+exports.getAll = async (req, res) => {
   const { specialty, status, search } = req.query;
-  let doctors = db.getAll('doctors');
+  let doctors = await db.getAll('doctors');
 
   if (search) {
     const q = search.toLowerCase();
@@ -28,21 +28,22 @@ exports.getAll = (req, res) => {
   });
 };
 
-exports.getById = (req, res) => {
-  const doctor = db.getById('doctors', req.params.id);
+exports.getById = async (req, res) => {
+  const doctor = await db.getById('doctors', req.params.id);
   if (!doctor) {
     return res.status(404).json({ success: false, message: 'Doctor not found' });
   }
   res.json({ success: true, data: doctor });
 };
 
-exports.create = (req, res) => {
+exports.create = async (req, res) => {
   const { name, specialty, qualification, phone, email, experience, consultFee, schedule, status } = req.body;
   if (!name || !specialty) {
     return res.status(400).json({ success: false, message: 'Name and specialty are required.' });
   }
 
-  const newDoc = db.insert('doctors', {
+  const newDoc = await db.insert('doctors', {
+    id: req.body.id,
     name,
     specialty,
     qualification: qualification || 'MD',
@@ -55,7 +56,7 @@ exports.create = (req, res) => {
     avatar: name.substring(0, 2).toUpperCase()
   });
 
-  db.insert('activity', {
+  await db.insert('activity', {
     type: 'doctor',
     msg: `Doctor ${name} (${specialty}) added to staff`,
     time: new Date().toISOString()
@@ -68,9 +69,9 @@ exports.create = (req, res) => {
   });
 };
 
-exports.update = (req, res) => {
+exports.update = async (req, res) => {
   const { id } = req.params;
-  const existing = db.getById('doctors', id);
+  const existing = await db.getById('doctors', id);
   if (!existing) {
     return res.status(404).json({ success: false, message: 'Doctor not found' });
   }
@@ -80,7 +81,7 @@ exports.update = (req, res) => {
   if (updates.experience !== undefined) updates.experience = Number(updates.experience);
   if (updates.name && !updates.avatar) updates.avatar = updates.name.substring(0, 2).toUpperCase();
 
-  const updated = db.update('doctors', id, updates);
+  const updated = await db.update('doctors', id, updates);
 
   res.json({
     success: true,
@@ -89,16 +90,16 @@ exports.update = (req, res) => {
   });
 };
 
-exports.delete = (req, res) => {
+exports.delete = async (req, res) => {
   const { id } = req.params;
-  const existing = db.getById('doctors', id);
+  const existing = await db.getById('doctors', id);
   if (!existing) {
     return res.status(404).json({ success: false, message: 'Doctor not found' });
   }
 
-  db.remove('doctors', id);
+  await db.remove('doctors', id);
 
-  db.insert('activity', {
+  await db.insert('activity', {
     type: 'doctor',
     msg: `Doctor ${existing.name} removed`,
     time: new Date().toISOString()

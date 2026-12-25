@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>HMS — Dashboard | MediCare General Hospital</title>
   <meta name="description" content="MediCare Healthcare Management System Dashboard"/>
-  <link rel="stylesheet" href="css/style.css"/>
+  <link rel="stylesheet" href="css/style.css?v=dashboard-links-1"/>
   <link rel="stylesheet" href="css/animations.css"/>
   <link rel="stylesheet" href="css/ai-analyzer.css"/>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
@@ -97,13 +97,13 @@
           <span style="width:7px;height:7px;border-radius:50%"></span>
           <span>Connecting...</span>
         </div>
-        <div class="icon-btn" id="notifBtn" title="Notifications">
+        <button type="button" class="icon-btn" id="notifBtn" title="Recent activity" aria-label="Recent activity" onclick="showNotifications()">
           <i class="fa-solid fa-bell"></i>
-          <span class="badge-dot"></span>
-        </div>
-        <div class="icon-btn" title="Today's date">
+          <span class="badge-dot" id="notifDot" hidden></span>
+        </button>
+        <button type="button" class="icon-btn" title="Open appointment calendar" aria-label="Open appointment calendar" onclick="openAppointmentCalendar()">
           <i class="fa-solid fa-calendar"></i>
-        </div>
+        </button>
         <div style="font-size:0.78rem;color:var(--text-secondary)" id="clockDisplay"></div>
       </div>
     </header>
@@ -164,19 +164,19 @@
 <div id="toastContainer"></div>
 
 <!-- Scripts -->
-<script src="js/db.js"></script>
-<script src="js/auth.js"></script>
-<script src="js/dashboard.js"></script>
+<script src="js/db.js?v=empty-1"></script>
+<script src="js/auth.js?v=empty-1"></script>
+<script src="js/dashboard.js?v=billing-no-status-1"></script>
 <script src="js/patients.js"></script>
 <script src="js/doctors.js"></script>
 <script src="js/appointments.js"></script>
 <script src="js/prescriptions.js"></script>
 <script src="js/labs.js"></script>
-<script src="js/wards.js"></script>
-<script src="js/billing.js"></script>
-<script src="js/reports.js"></script>
-<script src="js/settings.js"></script>
+<script src="js/wards.js?v=ward-capacity-2"></script>
+<script src="js/billing.js?v=billing-no-status-1"></script>
+<script src="js/reports.js?v=billing-no-status-1"></script>
+<script src="js/settings.js?v=mysql-2"></script>
 <script src="js/ai-analyzer.js"></script>
-<script src="js/app.js"></script>
+<script src="js/app.js?v=ward-capacity-1"></script>
 </body>
 </html>

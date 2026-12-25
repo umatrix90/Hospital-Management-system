@@ -1,12 +1,12 @@
 const db = require('../database/db');
 
-function authenticate(req, res, next) {
+async function authenticate(req, res, next) {
   const authHeader = req.headers.authorization;
   if (!authHeader) {
     // If no auth header, check for x-user-id header
     const userId = req.headers['x-user-id'];
     if (userId) {
-      const user = db.getById('users', userId);
+      const user = await db.getById('users', userId);
       if (user) {
         req.user = user;
         return next();
@@ -19,13 +19,13 @@ function authenticate(req, res, next) {
   const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7) : authHeader;
   try {
     // In our lightweight implementation, token can be userId or base64 user info
-    let user = db.getById('users', token);
+    let user = await db.getById('users', token);
     if (!user) {
       // Try decode base64
       try {
         const decoded = Buffer.from(token, 'base64').toString('utf8');
         const parsed = JSON.parse(decoded);
-        user = db.getById('users', parsed.userId || parsed.id);
+        user = await db.getById('users', parsed.userId || parsed.id);
       } catch (e) {
         // Not a base64 json token
       }

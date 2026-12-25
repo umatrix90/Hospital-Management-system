@@ -8,7 +8,7 @@ Enterprise RESTful Backend API for Hospital Management System (HMS), built with 
 
 - **Full REST API Suite**: 13 comprehensive modules covering all hospital clinical and administrative workflows.
 - **Unified Full-Stack Server**: The backend automatically serves the frontend at `http://localhost:5000/` while powering all `/api/*` endpoints.
-- **Zero-Setup Database**: Self-contained persistent database storage (`Backend/data/hms_database.json`) with automatic seeding and atomic writes.
+- **MySQL storage**: Persistent MySQL tables for hospital records. See `MYSQL_SETUP.md` for connection settings.
 - **AI Clinical Engine**: Built-in rule-based biomarker analysis for Dengue, Diabetes, Liver, Kidney, and Thyroid tests, with Hindi and English diagnoses and medication advice, plus optional Google Gemini API support.
 - **Hybrid Real-Time Sync**: Synchronizes client requests instantly while preserving offline resilience.
 - **Data Portability**: Full backup export (`GET /api/sync/backup`), restore (`POST /api/sync/restore`), and reset capabilities.
@@ -31,14 +31,9 @@ npm start
 ### 3. Open in Browser
 Visit: **[http://localhost:5000](http://localhost:5000)**
 
-### 4. Default Login Credentials
+### 4. First login
 
-| Role | Email | Password |
-| :--- | :--- | :--- |
-| **Administrator** | `admin@hms.com` | `admin123` |
-| **Receptionist / Staff** | `sarah@hms.com` | `pass123` |
-| **Doctor (Cardiology)** | `emily@hms.com` | `doc123` |
-| **Doctor (Neurology)** | `james@hms.com` | `doc123` |
+On an empty database, open the login page and create the first administrator account. No demo users or hospital records are inserted automatically.
 
 ---
 
@@ -66,7 +61,7 @@ Backend/
   │   └── hms_database.json      # Persistent database file
   ├── database/
   │   ├── db.js                  # Database manager & CRUD abstraction
-  │   └── seedData.js            # Initial realistic MediCare data
+  │   └── seedData.js            # Empty initial collections
   ├── middleware/
   │   ├── authMiddleware.js      # Token parsing & role protection
   │   ├── errorHandler.js        # Global error & 404 handlers
@@ -173,7 +168,7 @@ Backend/
 - `POST /api/sync` — Batch sync records to a table
 - `GET /api/sync/backup` — Downloadable JSON database backup file
 - `POST /api/sync/restore` — Restore full database from JSON payload
-- `POST /api/sync/reset` — Reset database to original MediCare seed state
+- `POST /api/sync/reset` — Remove all database records, including users
 
 ---
 

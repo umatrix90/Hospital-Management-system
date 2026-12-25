@@ -1,7 +1,7 @@
 const db = require('../database/db');
 
-exports.getSettings = (req, res) => {
-  const settingsList = db.getAll('settings');
+exports.getSettings = async (req, res) => {
+  const settingsList = await db.getAll('settings');
   const settings = settingsList[0] || {
     id: 'main',
     hospitalName: 'MediCare General Hospital',
@@ -17,18 +17,18 @@ exports.getSettings = (req, res) => {
   res.json({ success: true, data: settings });
 };
 
-exports.updateSettings = (req, res) => {
-  const settingsList = db.getAll('settings');
+exports.updateSettings = async (req, res) => {
+  const settingsList = await db.getAll('settings');
   const current = settingsList[0];
   let updated;
 
   if (current) {
-    updated = db.update('settings', current.id, req.body);
+    updated = await db.update('settings', current.id, req.body);
   } else {
-    updated = db.insert('settings', { id: 'main', ...req.body });
+    updated = await db.insert('settings', { id: 'main', ...req.body });
   }
 
-  db.insert('activity', {
+  await db.insert('activity', {
     type: 'settings',
     msg: 'Hospital system settings updated',
     time: new Date().toISOString()
