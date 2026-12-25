@@ -1,36 +1,27 @@
 /** billing.js — Billing & Invoicing Module */
 
-let billPage = 1, billSearch = '', billFilter = 'all';
+let billPage = 1, billSearch = '';
 const BILLS_PER_PAGE = 10;
 
 function renderBilling() {
   const all = DB.getAll('billing');
-  const totalRev  = all.filter(b=>b.status==='paid').reduce((s,b)=>s+b.total,0);
-  const pendingAmt = all.filter(b=>b.status==='pending').reduce((s,b)=>s+b.total,0);
+  const totalBilled = all.reduce((sum, bill) => sum + (Number(bill.total) || 0), 0);
   const el = document.getElementById('page-billing');
 
   el.innerHTML = `
     <div class="page-header">
-      <div class="page-header-left"><h2>Billing & Invoicing</h2><p>Manage patient bills and payments</p></div>
+      <div class="page-header-left"><h2>Billing & Invoicing</h2><p>Create and print patient bills</p></div>
       <button class="btn btn-primary" onclick="openBillModal()"><i class="fa-solid fa-plus"></i> Create Invoice</button>
     </div>
 
-    <div class="stats-grid" style="grid-template-columns:repeat(4,1fr);margin-bottom:20px">
+    <div class="stats-grid" style="grid-template-columns:repeat(2,1fr);margin-bottom:20px">
       <div class="stat-card">
         <div class="stat-icon" style="background:rgba(16,185,129,0.15)"><i class="fa-solid fa-indian-rupee-sign" style="color:#10b981"></i></div>
-        <div class="stat-info"><div class="value" style="font-size:1.3rem">${formatCurrency(totalRev)}</div><div class="label">Total Revenue</div></div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-icon" style="background:rgba(245,158,11,0.15)"><i class="fa-solid fa-clock" style="color:#f59e0b"></i></div>
-        <div class="stat-info"><div class="value" style="font-size:1.3rem">${formatCurrency(pendingAmt)}</div><div class="label">Pending Amount</div></div>
+        <div class="stat-info"><div class="value" style="font-size:1.3rem">${formatCurrency(totalBilled)}</div><div class="label">Total Billed</div></div>
       </div>
       <div class="stat-card">
         <div class="stat-icon" style="background:rgba(79,142,247,0.15)"><i class="fa-solid fa-file-invoice" style="color:#4f8ef7"></i></div>
         <div class="stat-info"><div class="value">${all.length}</div><div class="label">Total Invoices</div></div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-icon" style="background:rgba(239,68,68,0.15)"><i class="fa-solid fa-triangle-exclamation" style="color:#ef4444"></i></div>
-        <div class="stat-info"><div class="value">${all.filter(b=>b.status==='pending').length}</div><div class="label">Unpaid Bills</div></div>
       </div>
     </div>
 
@@ -45,16 +36,10 @@ function renderBilling() {
             <i class="fa-solid fa-search"></i>
             <input type="text" placeholder="Search patient or doctor..." oninput="billSearch=this.value;billPage=1;loadBillTable()"/>
           </div>
-          <select onchange="billFilter=this.value;billPage=1;loadBillTable()" style="background:var(--glass);border:1px solid var(--glass-border);border-radius:7px;padding:6px 10px;color:var(--text-primary);font-size:0.8rem;outline:none">
-            <option value="all">All Status</option>
-            <option value="paid">Paid</option>
-            <option value="pending">Pending</option>
-            <option value="partial">Partial</option>
-          </select>
         </div>
         <div class="table-wrapper">
           <table>
-            <thead><tr><th>Invoice #</th><th>Patient</th><th>Doctor</th><th>Date</th><th>Items</th><th>Subtotal</th><th>Tax</th><th>Total</th><th>Status</th><th>Actions</th></tr></thead>
+            <thead><tr><th>Invoice #</th><th>Patient</th><th>Doctor</th><th>Date</th><th>Items</th><th>Subtotal</th><th>Tax</th><th>Total</th><th>Actions</th></tr></thead>
             <tbody id="billTableBody"></tbody>
           </table>
         </div>
@@ -74,8 +59,7 @@ function loadBillTable() {
   const q   = billSearch.toLowerCase();
   const all = DB.getAll('billing').filter(b => {
     const mQ = !q || b.patientName.toLowerCase().includes(q) || (b.doctorName||'').toLowerCase().includes(q);
-    const mF = billFilter === 'all' || b.status === billFilter;
-    return mQ && mF;
+    return mQ;
   }).sort((a,b) => new Date(b.createdAt) - new Date(a.createdAt));
 
   const { items, total, pages } = paginateArray(all, billPage, BILLS_PER_PAGE);
@@ -83,7 +67,7 @@ function loadBillTable() {
   if (!tbody) return;
 
   tbody.innerHTML = items.length === 0
-    ? `<tr><td colspan="10"><div class="empty-state"><i class="fa-solid fa-file-invoice"></i><p>No invoices found</p></div></td></tr>`
+    ? `<tr><td colspan="9"><div class="empty-state"><i class="fa-solid fa-file-invoice"></i><p>No invoices found</p></div></td></tr>`
     : items.map((b, idx) => `
       <tr>
         <td style="font-weight:700;color:var(--accent);font-size:0.82rem">${getInvoiceNum(b.id)}</td>
@@ -99,11 +83,9 @@ function loadBillTable() {
         <td>${formatCurrency(b.subtotal)}</td>
         <td style="color:var(--text-secondary)">${formatCurrency(b.tax)}</td>
         <td style="font-weight:700;color:var(--text-primary)">${formatCurrency(b.total)}</td>
-        <td>${statusBadge(b.status)}</td>
         <td>
           <div class="flex gap-2">
             <button class="btn btn-ghost btn-sm btn-icon" onclick="viewBill('${b.id}')" title="View"><i class="fa-solid fa-eye"></i></button>
-            ${b.status!=='paid'?`<button class="btn btn-ghost btn-sm btn-icon" onclick="markPaid('${b.id}')" title="Mark Paid" style="color:var(--success)"><i class="fa-solid fa-circle-check"></i></button>`:''}
             <button class="btn btn-ghost btn-sm btn-icon" onclick="printBill('${b.id}')" title="Print"><i class="fa-solid fa-print"></i></button>
             <button class="btn btn-ghost btn-sm btn-icon" style="color:var(--danger)" onclick="deleteBill('${b.id}')" title="Delete"><i class="fa-solid fa-trash"></i></button>
           </div>
@@ -162,7 +144,7 @@ function openBillModal() {
     </div>`;
   openModal('Create Invoice', body,
     `<button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
-     <button class="btn btn-primary" onclick="saveBill()"><i class="fa-solid fa-save"></i> Save Invoice</button>`, 'lg');
+     <button class="btn btn-primary" onclick="saveBill(this)"><i class="fa-solid fa-save"></i> Save Invoice</button>`, 'lg');
 }
 
 let billRowIdx = 1;
@@ -187,7 +169,7 @@ function recalcBill() {
   if (document.getElementById('bTotal'))   document.getElementById('bTotal').textContent   = formatCurrency(total);
 }
 
-function saveBill() {
+async function saveBill(button) {
   const patParts = document.getElementById('bPatient').value.split('|');
   const docParts = document.getElementById('bDoctor').value.split('|');
   if (!patParts[0]) { showToast('Select a patient', 'warning'); return; }
@@ -203,45 +185,28 @@ function saveBill() {
   if (!items.length) { showToast('Add at least one line item', 'warning'); return; }
 
   const taxRate  = parseFloat(document.getElementById('bTaxRate').value)||0;
-  const subtotal = items.reduce((s,i)=>s+i.amount,0);
-  const tax      = Math.round(subtotal * taxRate / 100 * 100) / 100;
-  const total    = subtotal + tax;
 
-  DB.insert('billing', {
+  const invoice = {
     patientId: patParts[0], patientName: patParts[1],
     doctorId:  docParts[0], doctorName:  docParts[1],
     date:      document.getElementById('bDate').value,
-    items, subtotal, tax, total,
-    status:        'pending',
-    paymentMethod: null,
-    paidAt:        null,
-  });
-  showToast('Invoice created', 'success');
-  DB.insert('activity', { type:'billing', msg:`Invoice created for ${patParts[1]}`, time:new Date().toISOString() });
-  closeModal(); renderBilling();
-}
-
-function markPaid(id) {
-  const methods = ['Cash','Card','Insurance','Online Transfer','Cheque'];
-  const body = `
-    <p style="margin-bottom:12px;color:var(--text-secondary)">Select payment method to mark invoice as paid.</p>
-    <div class="form-group">
-      <label>Payment Method</label>
-      <select id="payMethod" style="width:100%;background:rgba(255,255,255,0.05);border:1px solid var(--glass-border);border-radius:8px;padding:10px;color:var(--text-primary);font-size:0.87rem;outline:none">
-        ${methods.map(m=>`<option value="${m}">${m}</option>`).join('')}
-      </select>
-    </div>`;
-  openModal('Mark as Paid', body,
-    `<button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
-     <button class="btn btn-success" onclick="confirmPaid('${id}')"><i class="fa-solid fa-circle-check"></i> Confirm Payment</button>`);
-}
-
-function confirmPaid(id) {
-  const method = document.getElementById('payMethod').value;
-  DB.update('billing', id, { status:'paid', paymentMethod:method, paidAt:new Date().toISOString() });
-  showToast('Payment recorded', 'success');
-  DB.insert('activity', { type:'billing', msg:'Invoice marked as paid', time:new Date().toISOString() });
-  closeModal(); renderBilling();
+    items, taxRate: taxRate / 100
+  };
+  if (button) button.disabled = true;
+  try {
+    const token = Auth.getToken();
+    const response = await fetch(`${API_BASE}/billing`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+      body: JSON.stringify(invoice)
+    });
+    const result = await response.json();
+    if (!response.ok || !result.success || !result.data) throw new Error('Invoice save failed');
+    DB.setAll('billing', [...DB.getAll('billing'), result.data]);
+    closeModal(); renderBilling(); showToast('Invoice created', 'success');
+  } catch (error) {
+    console.error('[HMS] Invoice save failed:', error);
+    showToast('Invoice save nahi hua. Server connection aur details check karein.', 'error');
+  } finally { if (button) button.disabled = false; }
 }
 
 function viewBill(id) {
@@ -262,7 +227,6 @@ function viewBill(id) {
       <div style="text-align:right">
         <div style="font-weight:700;color:var(--accent)">${invNum}</div>
         <div style="font-size:0.8rem;color:var(--text-secondary)">${formatDate(b.date)}</div>
-        <div style="margin-top:4px">${statusBadge(b.status)}</div>
       </div>
     </div>
     <table style="width:100%;border-collapse:collapse;font-size:0.85rem;margin-bottom:14px">
@@ -276,11 +240,9 @@ function viewBill(id) {
       <div style="display:flex;justify-content:space-between;font-size:0.85rem;padding:4px 0"><span style="color:var(--text-secondary)">Subtotal</span><span>${formatCurrency(b.subtotal)}</span></div>
       <div style="display:flex;justify-content:space-between;font-size:0.85rem;padding:4px 0"><span style="color:var(--text-secondary)">Tax</span><span>${formatCurrency(b.tax)}</span></div>
       <div style="display:flex;justify-content:space-between;font-size:1rem;font-weight:800;padding:8px 0;border-top:1px solid var(--glass-border);margin-top:4px"><span>Total</span><span style="color:var(--accent)">${formatCurrency(b.total)}</span></div>
-    </div>
-    ${b.status==='paid'?`<div style="text-align:center;margin-top:12px;padding:8px;background:rgba(16,185,129,0.1);border-radius:8px;color:var(--success);font-weight:600;font-size:0.85rem"><i class="fa-solid fa-circle-check"></i> Paid via ${b.paymentMethod} on ${formatDateTime(b.paidAt)}</div>`:''}`;
+    </div>`;
   openModal('Invoice Details', body,
     `<button class="btn btn-ghost" onclick="closeModal()">Close</button>
-     ${b.status!=='paid'?`<button class="btn btn-success" onclick="closeModal();markPaid('${id}')"><i class="fa-solid fa-circle-check"></i> Mark Paid</button>`:''}
      <button class="btn btn-primary" onclick="printBill('${id}')"><i class="fa-solid fa-print"></i> Print</button>`, 'lg');
 }
 
@@ -301,8 +263,7 @@ function printBill(id) {
     <tr><td><b>Subtotal</b></td><td style="text-align:right">${formatCurrency(b.subtotal)}</td></tr>
     <tr><td><b>Tax</b></td><td style="text-align:right">${formatCurrency(b.tax)}</td></tr>
     <tr style="font-size:1.1em"><td><b>Total</b></td><td style="text-align:right"><b>${formatCurrency(b.total)}</b></td></tr>
-    </tbody></table>
-    <p style="margin-top:20px"><b>Status:</b> ${b.status.toUpperCase()}${b.paymentMethod?` via ${b.paymentMethod}`:''}</p>`, 'Invoice ' + invNum);
+    </tbody></table>`, 'Invoice ' + invNum);
 }
 
 function deleteBill(id) {
@@ -314,8 +275,8 @@ function deleteBill(id) {
 
 function exportBills() {
   const all = DB.getAll('billing');
-  const rows = [['Patient','Doctor','Date','Subtotal','Tax','Total','Status','Payment Method'],
-    ...all.map(b=>[b.patientName,b.doctorName,b.date,b.subtotal,b.tax,b.total,b.status,b.paymentMethod||''])];
+  const rows = [['Patient','Doctor','Date','Subtotal','Tax','Total'],
+    ...all.map(b=>[b.patientName,b.doctorName,b.date,b.subtotal,b.tax,b.total])];
   const csv = rows.map(r=>r.map(c=>`"${c||''}"`).join(',')).join('\n');
   const link = document.createElement('a');
   link.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent(csv);

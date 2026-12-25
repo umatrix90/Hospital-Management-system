@@ -10,10 +10,9 @@ function renderDashboard() {
 
   const today        = new Date().toISOString().split('T')[0];
   const todayApts    = appointments.filter(a => a.date === today);
-  const totalRevenue = billing.filter(b => b.status === 'paid').reduce((s,b) => s+b.total, 0);
+  const totalBilled = billing.reduce((sum, bill) => sum + (Number(bill.total) || 0), 0);
   const occupiedBeds = wards.filter(w => w.status === 'occupied').length;
   const totalBeds    = wards.length;
-  const pendingBills = billing.filter(b => b.status === 'pending').length;
   const pendingLabs  = labs.filter(l => l.status === 'pending' || l.status === 'in-progress').length;
 
   // Last 7 days appointments
@@ -30,7 +29,7 @@ function renderDashboard() {
     const d = new Date(); d.setMonth(d.getMonth()-i);
     const m = d.toISOString().substring(0,7);
     const label = d.toLocaleDateString('en-US',{month:'short'});
-    const amount = billing.filter(b => b.date && b.date.startsWith(m) && b.status==='paid').reduce((s,b)=>s+b.total,0);
+    const amount = billing.filter(b => b.date && b.date.startsWith(m)).reduce((sum, bill) => sum + (Number(bill.total) || 0), 0);
     rev6.push({ label, amount });
   }
 
@@ -56,6 +55,7 @@ function renderDashboard() {
       <div class="flex gap-2">
         <button class="btn btn-ghost btn-sm" onclick="navigate('reports')"><i class="fa-solid fa-chart-line"></i> View Reports</button>
         <button class="btn btn-primary btn-sm" onclick="navigate('appointments')"><i class="fa-solid fa-plus"></i> New Appointment</button>
+      </div>
     </div>
 
     <!-- AI Quick Action Banner -->
@@ -82,59 +82,59 @@ function renderDashboard() {
     </div>
 
     <!-- Stats -->
-    <div class="stats-grid stagger">
-      <div class="stat-card animate-fade-in">
+    <div class="stats-grid dashboard-stats stagger">
+      <a class="stat-card animate-fade-in" href="#page-patients" onclick="navigate('patients'); return false" aria-label="Open patients">
         <div class="stat-icon" style="background:rgba(79,142,247,0.15)"><i class="fa-solid fa-users" style="color:#4f8ef7"></i></div>
         <div class="stat-info">
           <div class="value">${patients.length}</div>
           <div class="label">Total Patients</div>
           <div class="change up"><i class="fa-solid fa-arrow-trend-up"></i> Active records</div>
         </div>
-      </div>
-      <div class="stat-card animate-fade-in">
+      </a>
+      <a class="stat-card animate-fade-in" href="#page-appointments" onclick="navigate('appointments'); return false" aria-label="Open appointments">
         <div class="stat-icon" style="background:rgba(6,214,160,0.15)"><i class="fa-solid fa-calendar-check" style="color:#06d6a0"></i></div>
         <div class="stat-info">
           <div class="value">${todayApts.length}</div>
           <div class="label">Today's Appointments</div>
           <div class="change ${todayApts.length>0?'up':''}"><i class="fa-solid fa-clock"></i> ${todayApts.filter(a=>a.status==='confirmed').length} confirmed</div>
         </div>
-      </div>
-      <div class="stat-card animate-fade-in">
+      </a>
+      <a class="stat-card animate-fade-in" href="#page-doctors" onclick="navigate('doctors'); return false" aria-label="Open doctors">
         <div class="stat-icon" style="background:rgba(124,58,237,0.15)"><i class="fa-solid fa-user-doctor" style="color:#7c3aed"></i></div>
         <div class="stat-info">
           <div class="value">${doctors.filter(d=>d.status==='active').length}</div>
           <div class="label">Active Doctors</div>
           <div class="change up"><i class="fa-solid fa-stethoscope"></i> ${doctors.length} total staff</div>
         </div>
-      </div>
-      <div class="stat-card animate-fade-in">
+      </a>
+      <a class="stat-card animate-fade-in" href="#page-billing" onclick="navigate('billing'); return false" aria-label="Open billing">
         <div class="stat-icon" style="background:rgba(16,185,129,0.15)"><i class="fa-solid fa-indian-rupee-sign" style="color:#10b981"></i></div>
         <div class="stat-info">
-          <div class="value">${formatCurrency(totalRevenue).replace(/\.00$/,'')}</div>
-          <div class="label">Total Revenue</div>
-          <div class="change ${pendingBills>0?'down':'up'}"><i class="fa-solid fa-file-invoice"></i> ${pendingBills} pending bills</div>
+          <div class="value">${formatCurrency(totalBilled).replace(/\.00$/,'')}</div>
+          <div class="label">Total Billed</div>
+          <div class="change"><i class="fa-solid fa-file-invoice"></i> ${billing.length} invoices</div>
         </div>
-      </div>
-      <div class="stat-card animate-fade-in">
+      </a>
+      <a class="stat-card animate-fade-in" href="#page-wards" onclick="navigate('wards'); return false" aria-label="Open wards and rooms">
         <div class="stat-icon" style="background:rgba(247,37,133,0.15)"><i class="fa-solid fa-bed-pulse" style="color:#f72585"></i></div>
         <div class="stat-info">
           <div class="value">${occupiedBeds}/${totalBeds}</div>
           <div class="label">Beds Occupied</div>
-          <div class="change"><i class="fa-solid fa-percent"></i> ${Math.round(occupiedBeds/totalBeds*100)}% occupancy</div>
+          <div class="change"><i class="fa-solid fa-percent"></i> ${totalBeds ? Math.round(occupiedBeds/totalBeds*100) : 0}% occupancy</div>
         </div>
-      </div>
-      <div class="stat-card animate-fade-in">
+      </a>
+      <a class="stat-card animate-fade-in" href="#page-labs" onclick="navigate('labs'); return false" aria-label="Open lab tests">
         <div class="stat-icon" style="background:rgba(255,159,28,0.15)"><i class="fa-solid fa-flask" style="color:#ff9f1c"></i></div>
         <div class="stat-info">
           <div class="value">${pendingLabs}</div>
           <div class="label">Pending Lab Tests</div>
           <div class="change ${pendingLabs>0?'down':'up'}"><i class="fa-solid fa-vial"></i> ${labs.filter(l=>l.status==='completed').length} completed</div>
         </div>
-      </div>
+      </a>
     </div>
 
     <!-- Charts Row -->
-    <div class="grid-2 mb-4" style="gap:20px;margin-bottom:20px">
+    <div class="grid-2 dashboard-charts mb-4">
       <div class="card animate-fade-in">
         <div class="card-header">
           <div class="card-title"><i class="fa-solid fa-chart-bar"></i> Appointments (Last 7 Days)</div>
@@ -145,7 +145,7 @@ function renderDashboard() {
       </div>
       <div class="card animate-fade-in">
         <div class="card-header">
-          <div class="card-title"><i class="fa-solid fa-chart-line"></i> Revenue (Last 6 Months)</div>
+          <div class="card-title"><i class="fa-solid fa-chart-line"></i> Billed Amount (Last 6 Months)</div>
         </div>
         <div class="card-body">
           <div class="chart-wrap"><canvas id="revChart"></canvas></div>
@@ -237,7 +237,7 @@ function renderDashboard() {
       data: {
         labels: rev6.map(d=>d.label),
         datasets: [{
-          label: 'Revenue',
+          label: 'Billed Amount',
           data: rev6.map(d=>d.amount),
           borderColor: '#06d6a0',
           backgroundColor: 'rgba(6,214,160,0.08)',

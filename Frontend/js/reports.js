@@ -21,7 +21,7 @@ function renderReports() {
     months.push({ key: d.toISOString().substring(0,7), label: d.toLocaleDateString('en-US',{month:'short',year:'2-digit'}) });
   }
 
-  const revByMonth  = months.map(m => billing.filter(b=>b.status==='paid'&&b.date?.startsWith(m.key)).reduce((s,b)=>s+b.total,0));
+  const revByMonth  = months.map(m => billing.filter(b=>b.date?.startsWith(m.key)).reduce((sum,b)=>sum+(Number(b.total)||0),0));
   const aptByMonth  = months.map(m => appointments.filter(a=>a.date?.startsWith(m.key)).length);
   const patByMonth  = months.map(m => patients.filter(p=>p.createdAt?.startsWith(m.key)).length);
 
@@ -38,8 +38,8 @@ function renderReports() {
   const labStatus   = ['pending','in-progress','completed'].map(s=>labs.filter(l=>l.status===s).length);
 
   // KPIs
-  const totalRev    = billing.filter(b=>b.status==='paid').reduce((s,b)=>s+b.total,0);
-  const avgFee      = appointments.length ? (billing.reduce((s,b)=>s+b.total,0)/billing.length) : 0;
+  const totalRev    = billing.reduce((sum,b)=>sum+(Number(b.total)||0),0);
+  const avgFee      = billing.length ? (billing.reduce((sum,b)=>sum+(Number(b.total)||0),0)/billing.length) : 0;
   const compRate    = appointments.length ? Math.round(appointments.filter(a=>a.status==='completed').length/appointments.length*100) : 0;
 
   const el = document.getElementById('page-reports');
@@ -55,7 +55,7 @@ function renderReports() {
     <div class="stats-grid" style="grid-template-columns:repeat(4,1fr);margin-bottom:24px">
       <div class="stat-card">
         <div class="stat-icon" style="background:rgba(16,185,129,0.15)"><i class="fa-solid fa-dollar-sign" style="color:#10b981"></i></div>
-        <div class="stat-info"><div class="value" style="font-size:1.2rem">${formatCurrency(totalRev)}</div><div class="label">Total Revenue</div></div>
+        <div class="stat-info"><div class="value" style="font-size:1.2rem">${formatCurrency(totalRev)}</div><div class="label">Total Billed</div></div>
       </div>
       <div class="stat-card">
         <div class="stat-icon" style="background:rgba(79,142,247,0.15)"><i class="fa-solid fa-users" style="color:#4f8ef7"></i></div>
@@ -74,7 +74,7 @@ function renderReports() {
     <!-- Row 1 -->
     <div class="grid-2" style="gap:20px;margin-bottom:20px">
       <div class="card">
-        <div class="card-header"><div class="card-title"><i class="fa-solid fa-chart-line"></i> Revenue (12 Months)</div></div>
+        <div class="card-header"><div class="card-title"><i class="fa-solid fa-chart-line"></i> Billed Amount (12 Months)</div></div>
         <div class="card-body"><div class="chart-wrap"><canvas id="rRevChart"></canvas></div></div>
       </div>
       <div class="card">
@@ -123,12 +123,12 @@ function renderReports() {
       <div class="card-body" style="padding:0">
         <div class="table-wrapper">
           <table>
-            <thead><tr><th>Doctor</th><th>Specialty</th><th>Total Appointments</th><th>Completed</th><th>Completion Rate</th><th>Total Revenue</th></tr></thead>
+            <thead><tr><th>Doctor</th><th>Specialty</th><th>Total Appointments</th><th>Completed</th><th>Completion Rate</th><th>Total Billed</th></tr></thead>
             <tbody>
               ${doctors.map(d => {
                 const dApts = appointments.filter(a=>a.doctorId===d.id);
                 const dComp = dApts.filter(a=>a.status==='completed');
-                const dRev  = billing.filter(b=>b.doctorId===d.id&&b.status==='paid').reduce((s,b)=>s+b.total,0);
+                const dRev  = billing.filter(b=>b.doctorId===d.id).reduce((sum,b)=>sum+(Number(b.total)||0),0);
                 const rate  = dApts.length ? Math.round(dComp.length/dApts.length*100) : 0;
                 return `<tr>
                   <td><div class="flex items-center gap-2"><div class="avatar" style="background:${avatarColor(d.name)}">${getInitials(d.name)}</div><span style="font-weight:600;font-size:0.85rem">${d.name}</span></div></td>
@@ -159,7 +159,7 @@ function renderReports() {
     // Revenue line
     reportCharts.push(new Chart(document.getElementById('rRevChart'), {
       type:'line',
-      data:{ labels:months.map(m=>m.label), datasets:[{ label:'Revenue ($)', data:revByMonth, borderColor:'#10b981', backgroundColor:'rgba(16,185,129,0.08)', fill:true, tension:0.4, pointBackgroundColor:'#10b981', pointRadius:4 }] },
+      data:{ labels:months.map(m=>m.label), datasets:[{ label:'Billed Amount', data:revByMonth, borderColor:'#10b981', backgroundColor:'rgba(16,185,129,0.08)', fill:true, tension:0.4, pointBackgroundColor:'#10b981', pointRadius:4 }] },
       options:{ responsive:true, maintainAspectRatio:false, plugins:{ legend:{ display:false } }, scales:{ x:scaleOpts, y:scaleOpts } }
     }));
 
@@ -219,7 +219,7 @@ function printSummaryReport() {
   const apts     = DB.getAll('appointments');
   const billing  = DB.getAll('billing');
   const settings = DB.getAll('settings')[0] || {};
-  const totalRev = billing.filter(b=>b.status==='paid').reduce((s,b)=>s+b.total,0);
+  const totalRev = billing.reduce((sum,b)=>sum+(Number(b.total)||0),0);
   printContent(`
     <h1>${settings.hospitalName||'MediCare Hospital'} — Summary Report</h1>
     <p>Generated: ${new Date().toLocaleString()}</p><hr/>
@@ -229,7 +229,6 @@ function printSummaryReport() {
       <tr><td>Total Patients</td><td>${patients.length}</td></tr>
       <tr><td>Total Appointments</td><td>${apts.length}</td></tr>
       <tr><td>Completed Appointments</td><td>${apts.filter(a=>a.status==='completed').length}</td></tr>
-      <tr><td>Total Revenue</td><td>${formatCurrency(totalRev)}</td></tr>
-      <tr><td>Pending Bills</td><td>${billing.filter(b=>b.status==='pending').length}</td></tr>
+      <tr><td>Total Billed</td><td>${formatCurrency(totalRev)}</td></tr>
     </tbody></table>`, 'HMS Summary Report');
 }

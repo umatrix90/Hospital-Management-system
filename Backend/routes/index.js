@@ -14,9 +14,11 @@ const settingsRoutes = require('./settingsRoutes');
 const activityRoutes = require('./activityRoutes');
 const aiRoutes = require('./aiRoutes');
 const syncRoutes = require('./syncRoutes');
+const db = require('../database/db');
 
 // API Health Check
-router.get('/health', (req, res) => {
+router.get('/health', async (req, res) => {
+  await db.pool.query('SELECT 1');
   res.json({
     status: 'ok',
     system: 'MediCare HMS Backend API',

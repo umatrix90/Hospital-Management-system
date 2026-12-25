@@ -1,8 +1,8 @@
 const db = require('../database/db');
 
-exports.getAll = (req, res) => {
+exports.getAll = async (req, res) => {
   const { limit, type } = req.query;
-  let activities = db.getAll('activity');
+  let activities = await db.getAll('activity');
 
   if (type) {
     activities = activities.filter(a => a.type === type);
@@ -21,13 +21,14 @@ exports.getAll = (req, res) => {
   });
 };
 
-exports.create = (req, res) => {
+exports.create = async (req, res) => {
   const { type, msg, time } = req.body;
   if (!msg) {
     return res.status(400).json({ success: false, message: 'Message is required.' });
   }
 
-  const newActivity = db.insert('activity', {
+  const newActivity = await db.insert('activity', {
+    id: req.body.id,
     type: type || 'general',
     msg,
     time: time || new Date().toISOString()

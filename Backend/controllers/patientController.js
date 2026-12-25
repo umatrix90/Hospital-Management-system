@@ -1,8 +1,8 @@
 const db = require('../database/db');
 
-exports.getAll = (req, res) => {
+exports.getAll = async (req, res) => {
   const { search, status, page, limit } = req.query;
-  let patients = db.getAll('patients');
+  let patients = await db.getAll('patients');
 
   if (search) {
     const q = search.toLowerCase();
@@ -37,10 +37,10 @@ exports.getAll = (req, res) => {
   });
 };
 
-exports.getStats = (req, res) => {
-  const patients = db.getAll('patients');
-  const wards = db.getAll('wards');
-  const appointments = db.getAll('appointments');
+exports.getStats = async (req, res) => {
+  const patients = await db.getAll('patients');
+  const wards = await db.getAll('wards');
+  const appointments = await db.getAll('appointments');
   const today = new Date().toISOString().split('T')[0];
 
   const total = patients.length;
@@ -59,26 +59,26 @@ exports.getStats = (req, res) => {
   });
 };
 
-exports.getById = (req, res) => {
-  const patient = db.getById('patients', req.params.id);
+exports.getById = async (req, res) => {
+  const patient = await db.getById('patients', req.params.id);
   if (!patient) {
     return res.status(404).json({ success: false, message: 'Patient not found' });
   }
   res.json({ success: true, data: patient });
 };
 
-exports.getHistory = (req, res) => {
+exports.getHistory = async (req, res) => {
   const { id } = req.params;
-  const patient = db.getById('patients', id);
+  const patient = await db.getById('patients', id);
   if (!patient) {
     return res.status(404).json({ success: false, message: 'Patient not found' });
   }
 
-  const appointments = db.find('appointments', a => a.patientId === id);
-  const prescriptions = db.find('prescriptions', p => p.patientId === id);
-  const labs = db.find('labs', l => l.patientId === id);
-  const billing = db.find('billing', b => b.patientId === id);
-  const admittedWard = db.findOne('wards', w => w.patientId === id);
+  const appointments = await db.find('appointments', a => a.patientId === id);
+  const prescriptions = await db.find('prescriptions', p => p.patientId === id);
+  const labs = await db.find('labs', l => l.patientId === id);
+  const billing = await db.find('billing', b => b.patientId === id);
+  const admittedWard = await db.findOne('wards', w => w.patientId === id);
 
   res.json({
     success: true,
@@ -93,14 +93,15 @@ exports.getHistory = (req, res) => {
   });
 };
 
-exports.create = (req, res) => {
+exports.create = async (req, res) => {
   const { name, dob, gender, bloodGroup, phone, email, address, insurance, status } = req.body;
   if (!name || !dob || !gender) {
     return res.status(400).json({ success: false, message: 'Name, date of birth, and gender are required.' });
   }
 
   const age = Math.floor((new Date() - new Date(dob)) / (365.25 * 24 * 3600 * 1000));
-  const newPatient = db.insert('patients', {
+  const newPatient = await db.insert('patients', {
+    id: req.body.id,
     name,
     dob,
     age,
@@ -114,7 +115,7 @@ exports.create = (req, res) => {
     avatar: name.substring(0, 2).toUpperCase()
   });
 
-  db.insert('activity', {
+  await db.insert('activity', {
     type: 'patient',
     msg: `New patient ${name} registered`,
     time: new Date().toISOString()
@@ -127,9 +128,9 @@ exports.create = (req, res) => {
   });
 };
 
-exports.update = (req, res) => {
+exports.update = async (req, res) => {
   const { id } = req.params;
-  const existing = db.getById('patients', id);
+  const existing = await db.getById('patients', id);
   if (!existing) {
     return res.status(404).json({ success: false, message: 'Patient not found' });
   }
@@ -142,9 +143,9 @@ exports.update = (req, res) => {
     updates.avatar = updates.name.substring(0, 2).toUpperCase();
   }
 
-  const updated = db.update('patients', id, updates);
+  const updated = await db.update('patients', id, updates);
 
-  db.insert('activity', {
+  await db.insert('activity', {
     type: 'patient',
     msg: `Patient ${updated.name} profile updated`,
     time: new Date().toISOString()
@@ -157,16 +158,16 @@ exports.update = (req, res) => {
   });
 };
 
-exports.delete = (req, res) => {
+exports.delete = async (req, res) => {
   const { id } = req.params;
-  const existing = db.getById('patients', id);
+  const existing = await db.getById('patients', id);
   if (!existing) {
     return res.status(404).json({ success: false, message: 'Patient not found' });
   }
 
-  db.remove('patients', id);
+  await db.remove('patients', id);
 
-  db.insert('activity', {
+  await db.insert('activity', {
     type: 'patient',
     msg: `Patient record ${existing.name} deleted`,
     time: new Date().toISOString()

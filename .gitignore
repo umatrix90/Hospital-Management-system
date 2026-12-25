@@ -1,0 +1,3 @@
+Backend/.env.mysql
+Backend/mysql-server.log
+Backend/mysql-server-error.log

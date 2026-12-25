@@ -1,4 +1,6 @@
+require('express-async-errors');
 const express = require('express');
+const http = require('http');
 const cors = require('cors');
 const path = require('path');
 const config = require('./config/config');
@@ -6,6 +8,7 @@ const { requestLogger } = require('./middleware/logger');
 const { authenticate } = require('./middleware/authMiddleware');
 const { errorHandler, notFoundHandler } = require('./middleware/errorHandler');
 const apiRoutes = require('./routes');
+const db = require('./database/db');
 
 const app = express();
 
@@ -50,15 +53,19 @@ app.use('/api', notFoundHandler);
 app.use(errorHandler);
 
 // ── Server Listen ──
-const server = app.listen(config.port, () => {
+const server = http.createServer(app);
+db.checkConnection().then(() => server.listen(config.port, () => {
   console.log('\n========================================================');
   console.log(`🏥 MediCare General Hospital — HMS Backend Server`);
   console.log('========================================================');
   console.log(`🚀 Server Running at:  http://localhost:${config.port}`);
   console.log(`💻 Frontend UI at:     http://localhost:${config.port}/`);
   console.log(`📊 API Health check:   http://localhost:${config.port}/api/health`);
-  console.log(`📂 Database Storage:   ${config.dataFile}`);
+  console.log(`📂 Database Storage:   MySQL / ${config.mysql.database}`);
   console.log('========================================================\n');
+})).catch(err => {
+  console.error('[Database] MySQL connection failed:', err.message);
+  process.exitCode = 1;
 });
 
 module.exports = { app, server };

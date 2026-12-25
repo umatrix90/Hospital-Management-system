@@ -1,3 +1,12 @@
+// Clear the old browser copy once after the requested full reset.
+const emptyResetKey = 'hms_empty_reset_20261225';
+if (!localStorage.getItem(emptyResetKey)) {
+  Object.keys(localStorage).filter(key => key.startsWith('hms_')).forEach(key => localStorage.removeItem(key));
+  sessionStorage.removeItem('hms_session');
+  sessionStorage.removeItem('hms_token');
+  localStorage.setItem(emptyResetKey, 'done');
+}
+
 /**
  * db.js — LocalStorage CRUD abstraction layer
  * All data is stored as JSON in localStorage.
@@ -18,6 +27,13 @@ const DB = (() => {
 
   const key = (table) => PREFIX + table;
 
+  function requireConnection() {
+    if (!isBackendConnected) {
+      alert('Server se connection nahi hai. MySQL mein data save karne ke liye server chalu karke page refresh karein.');
+      throw new Error('MySQL server connection is unavailable');
+    }
+  }
+
   function getAll(table) {
     try {
       return JSON.parse(localStorage.getItem(key(table))) || [];
@@ -33,6 +49,7 @@ const DB = (() => {
   }
 
   function insert(table, record) {
+    requireConnection();
     const data = getAll(table);
     const newRecord = {
       ...record,
@@ -50,6 +67,7 @@ const DB = (() => {
   }
 
   function update(table, id, updates) {
+    requireConnection();
     const data = getAll(table);
     const idx = data.findIndex(r => r.id === id);
     if (idx === -1) return null;
@@ -63,6 +81,7 @@ const DB = (() => {
   }
 
   function remove(table, id) {
+    requireConnection();
     const data = getAll(table).filter(r => r.id !== id);
     setAll(table, data);
 
@@ -103,20 +122,26 @@ const DB = (() => {
       users: '/auth/register'
     };
 
-    const route = endpointMap[table];
+    const route = table === 'users' && method !== 'POST' ? '/auth/users' : endpointMap[table];
     if (!route) return;
 
-    const url = `${API_BASE}${route}${id ? '/' + id : ''}`;
+    const url = `${API_BASE}${route}${id && table !== 'settings' ? '/' + encodeURIComponent(id) : ''}`;
     const token = sessionStorage.getItem('hms_token');
     const headers = { 'Content-Type': 'application/json' };
     if (token) headers['Authorization'] = `Bearer ${token}`;
 
     fetch(url, {
-      method,
+      method: table === 'settings' ? 'PUT' : method,
       headers,
       body: body ? JSON.stringify(body) : undefined
-    }).catch(() => {
-      // Offline fallback: continues running locally seamlessly
+    }).then(async response => {
+      if (!response.ok) {
+        const result = await response.json().catch(() => ({}));
+        throw new Error(result.message || `HTTP ${response.status}`);
+      }
+    }).catch(err => {
+      console.error('[HMS] MySQL save failed:', err);
+      alert('MySQL mein data save nahi ho paya. Page refresh karne se pehle server connection aur entry check karein.');
     });
   }
 
@@ -151,177 +176,15 @@ const DB = (() => {
 })();
 
 // Trigger background synchronization with the backend server
-DB.syncWithBackend();
-
-
-/**
- * Seed initial data if database is empty
- */
-function seedDatabase() {
-  // Seed users if missing
-  if (DB.count('users') === 0) {
-    DB.insert('users', { id: 'admin', name: 'Dr. Admin', role: 'admin', email: 'admin@hms.com', password: 'admin123', avatar: 'A' });
-    DB.insert('users', { id: 'rec1',  name: 'Sarah Johnson', role: 'receptionist', email: 'sarah@hms.com', password: 'pass123', avatar: 'S' });
+DB.syncWithBackend().then(connected => {
+  if (!connected) return;
+  let session = null;
+  try { session = JSON.parse(sessionStorage.getItem('hms_session')); } catch {}
+  if (session && !DB.getById('users', session.userId || session.id)) {
+    sessionStorage.removeItem('hms_session');
+    sessionStorage.removeItem('hms_token');
+    if (/dashboard(?:\.html)?$/i.test(window.location.pathname)) window.location.href = 'index.html';
+    return;
   }
-
-  // Seed settings if missing
-  if (DB.count('settings') === 0) {
-    DB.setAll('settings', [{
-      id: 'main',
-      hospitalName: 'MediCare General Hospital',
-      address: '123 Healthcare Blvd, Medical City, HC 45678',
-      phone: '+1 (555) 123-4567',
-      email: 'info@medicarehospital.com',
-      website: 'www.medicarehospital.com',
-      emergencyNo: '+1 (555) 911-0000',
-      currency: 'USD',
-      timezone: 'America/New_York',
-      beds: 150
-    }]);
-  }
-
-  // Seed doctors
-  const doctors = [
-    { name: 'Dr. Emily Carter',   specialty: 'Cardiology',    qualification: 'MD, FACC', phone: '555-0101', email: 'emily@hms.com',   experience: 12, consultFee: 150, schedule: 'Mon,Wed,Fri', status: 'active', avatar: 'EC' },
-    { name: 'Dr. James Patel',    specialty: 'Neurology',     qualification: 'MD, PhD',  phone: '555-0102', email: 'james@hms.com',   experience: 9,  consultFee: 200, schedule: 'Tue,Thu,Sat', status: 'active', avatar: 'JP' },
-    { name: 'Dr. Sophia Lee',     specialty: 'Pediatrics',    qualification: 'MD',       phone: '555-0103', email: 'sophia@hms.com',  experience: 7,  consultFee: 120, schedule: 'Mon,Tue,Wed', status: 'active', avatar: 'SL' },
-    { name: 'Dr. Marcus Brown',   specialty: 'Orthopedics',   qualification: 'MD, FACS', phone: '555-0104', email: 'marcus@hms.com',  experience: 15, consultFee: 180, schedule: 'Wed,Thu,Fri', status: 'active', avatar: 'MB' },
-    { name: 'Dr. Priya Sharma',   specialty: 'Dermatology',   qualification: 'MD',       phone: '555-0105', email: 'priya@hms.com',   experience: 5,  consultFee: 100, schedule: 'Mon,Thu,Fri', status: 'active', avatar: 'PS' },
-    { name: 'Dr. William Foster', specialty: 'General Surgery','qualification': 'MD, FACS',phone: '555-0106', email: 'william@hms.com', experience: 20, consultFee: 250, schedule: 'Tue,Wed,Fri', status: 'active', avatar: 'WF' },
-  ];
-  doctors.forEach(d => DB.insert('doctors', d));
-
-  // Seed patients
-  const patients = [
-    { name: 'Alice Thompson',  age: 34, gender: 'Female', dob: '1990-03-15', phone: '555-1001', email: 'alice@email.com',  bloodGroup: 'A+', address: '45 Maple St', insurance: 'BlueCross #BC123', status: 'active', avatar: 'AT' },
-    { name: 'Bob Martinez',    age: 52, gender: 'Male',   dob: '1972-07-22', phone: '555-1002', email: 'bob@email.com',    bloodGroup: 'O-', address: '78 Oak Ave',  insurance: 'Aetna #AE456',     status: 'active', avatar: 'BM' },
-    { name: 'Carol White',     age: 28, gender: 'Female', dob: '1996-11-08', phone: '555-1003', email: 'carol@email.com',  bloodGroup: 'B+', address: '12 Pine Rd',  insurance: 'UHC #UH789',       status: 'active', avatar: 'CW' },
-    { name: 'David Clark',     age: 45, gender: 'Male',   dob: '1979-05-30', phone: '555-1004', email: 'david@email.com',  bloodGroup: 'AB+', address: '90 Elm Blvd', insurance: 'Cigna #CI012',    status: 'active', avatar: 'DC' },
-    { name: 'Emma Wilson',     age: 61, gender: 'Female', dob: '1963-09-14', phone: '555-1005', email: 'emma@email.com',   bloodGroup: 'O+', address: '33 Cedar Ln', insurance: 'Medicare #MC345', status: 'active', avatar: 'EW' },
-    { name: 'Frank Davis',     age: 38, gender: 'Male',   dob: '1986-01-25', phone: '555-1006', email: 'frank@email.com',  bloodGroup: 'A-', address: '56 Birch Way', insurance: 'None',            status: 'active', avatar: 'FD' },
-    { name: 'Grace Lee',       age: 7,  gender: 'Female', dob: '2017-06-12', phone: '555-1007', email: 'grace@email.com',  bloodGroup: 'B-', address: '22 Willow Dr', insurance: 'Humana #HU678',  status: 'active', avatar: 'GL' },
-    { name: 'Henry Johnson',   age: 73, gender: 'Male',   dob: '1951-12-03', phone: '555-1008', email: 'henry@email.com',  bloodGroup: 'A+', address: '67 Ash Ct',   insurance: 'Medicare #MC901', status: 'active', avatar: 'HJ' },
-  ];
-  patients.forEach(p => DB.insert('patients', p));
-
-  // Seed appointments (last 30 days + next 7 days)
-  const allPatients = DB.getAll('patients');
-  const allDoctors  = DB.getAll('doctors');
-  const reasons = ['Regular Checkup','Follow-up Visit','Consultation','Chest Pain','Headache','Skin Rash','Joint Pain','Fever','Vaccination','Lab Review'];
-  const statuses = ['completed','completed','completed','confirmed','scheduled','cancelled'];
-
-  const today = new Date();
-  for (let i = 0; i < 40; i++) {
-    const offset = Math.floor(Math.random() * 37) - 30;
-    const apptDate = new Date(today);
-    apptDate.setDate(today.getDate() + offset);
-    const pat = allPatients[Math.floor(Math.random() * allPatients.length)];
-    const doc = allDoctors[Math.floor(Math.random() * allDoctors.length)];
-    const hours = ['09:00','09:30','10:00','10:30','11:00','11:30','14:00','14:30','15:00','15:30','16:00'];
-    const status = offset < 0 ? 'completed' : offset === 0 ? 'confirmed' : statuses[Math.floor(Math.random() * statuses.length)];
-    DB.insert('appointments', {
-      patientId: pat.id,
-      patientName: pat.name,
-      doctorId: doc.id,
-      doctorName: doc.name,
-      specialty: doc.specialty,
-      date: apptDate.toISOString().split('T')[0],
-      time: hours[Math.floor(Math.random() * hours.length)],
-      reason: reasons[Math.floor(Math.random() * reasons.length)],
-      status,
-      fee: doc.consultFee,
-      notes: ''
-    });
-  }
-
-  // Seed wards/rooms
-  const wardTypes = [
-    { ward: 'General Ward A',  type: 'General',    beds: 20, pricePerDay: 80  },
-    { ward: 'General Ward B',  type: 'General',    beds: 20, pricePerDay: 80  },
-    { ward: 'ICU',             type: 'ICU',         beds: 8,  pricePerDay: 500 },
-    { ward: 'Private Suite',   type: 'Private',    beds: 10, pricePerDay: 300 },
-    { ward: 'Pediatric Ward',  type: 'Pediatric',  beds: 12, pricePerDay: 120 },
-    { ward: 'Maternity Ward',  type: 'Maternity',  beds: 10, pricePerDay: 200 },
-    { ward: 'Surgical Ward',   type: 'Surgical',   beds: 15, pricePerDay: 150 },
-    { ward: 'Emergency Ward',  type: 'Emergency',  beds: 6,  pricePerDay: 400 },
-  ];
-  wardTypes.forEach(w => {
-    for (let b = 1; b <= w.beds; b++) {
-      const occupied = Math.random() < 0.35;
-      const admittedPat = occupied ? allPatients[Math.floor(Math.random() * allPatients.length)] : null;
-      DB.insert('wards', {
-        ward: w.ward,
-        type: w.type,
-        roomNo: `${w.ward.replace(/\s+/g,'').substring(0,3).toUpperCase()}-${String(b).padStart(3,'0')}`,
-        bedNo: b,
-        pricePerDay: w.pricePerDay,
-        status: occupied ? 'occupied' : 'available',
-        patientId: admittedPat ? admittedPat.id : null,
-        patientName: admittedPat ? admittedPat.name : null,
-        admittedDate: occupied ? new Date(Date.now() - Math.random()*7*86400000).toISOString().split('T')[0] : null,
-      });
-    }
-  });
-
-  // Seed lab tests
-  // Labs: destructive reset requested — clear any existing lab records
-  // NOTE: This intentionally removes all lab entries so the counts show zero.
-  // If you want to re-enable seeding in future, restore the previous block.
-  DB.setAll('labs', []);
-
-  // Seed prescriptions
-  const meds = [
-    {name:'Amoxicillin',dose:'500mg',freq:'3x daily',dur:'7 days'},
-    {name:'Ibuprofen',dose:'400mg',freq:'2x daily',dur:'5 days'},
-    {name:'Metformin',dose:'1000mg',freq:'2x daily',dur:'Ongoing'},
-    {name:'Lisinopril',dose:'10mg',freq:'Once daily',dur:'Ongoing'},
-    {name:'Atorvastatin',dose:'20mg',freq:'Once nightly',dur:'Ongoing'},
-    {name:'Omeprazole',dose:'20mg',freq:'Once daily',dur:'14 days'},
-  ];
-  for (let i = 0; i < 15; i++) {
-    const pat = allPatients[Math.floor(Math.random() * allPatients.length)];
-    const doc = allDoctors[Math.floor(Math.random() * allDoctors.length)];
-    const offset = Math.floor(Math.random() * 20) - 15;
-    const d = new Date(today); d.setDate(today.getDate() + offset);
-    const numMeds = Math.floor(Math.random() * 3) + 1;
-    const selectedMeds = [];
-    for (let m = 0; m < numMeds; m++) selectedMeds.push(meds[Math.floor(Math.random() * meds.length)]);
-    DB.insert('prescriptions', {
-      patientId: pat.id, patientName: pat.name,
-      doctorId: doc.id, doctorName: doc.name, doctorSpecialty: doc.specialty,
-      date: d.toISOString().split('T')[0],
-      diagnosis: ['Hypertension','Type 2 Diabetes','Upper Respiratory Infection','GERD','Hyperlipidemia'][Math.floor(Math.random()*5)],
-      medications: selectedMeds,
-      notes: 'Take medications as prescribed. Return if symptoms worsen.'
-    });
-  }
-
-  // Seed billing
-  const allAppointments = DB.getAll('appointments').filter(a => a.status === 'completed');
-  allAppointments.slice(0, 15).forEach(apt => {
-    const extra = Math.random() < 0.4 ? [{ desc: 'Lab Tests', amount: 150 }] : [];
-    const subtotal = apt.fee + extra.reduce((s,e) => s+e.amount, 0);
-    const tax = Math.round(subtotal * 0.08);
-    const total = subtotal + tax;
-    const isPaid = Math.random() < 0.7;
-    DB.insert('billing', {
-      patientId: apt.patientId, patientName: apt.patientName,
-      doctorId: apt.doctorId, doctorName: apt.doctorName,
-      appointmentId: apt.id,
-      date: apt.date,
-      items: [{ desc: `Consultation – ${apt.reason}`, amount: apt.fee }, ...extra],
-      subtotal, tax, total,
-      status: isPaid ? 'paid' : 'pending',
-      paymentMethod: isPaid ? ['Cash','Card','Insurance','Online'][Math.floor(Math.random()*4)] : null,
-      paidAt: isPaid ? new Date().toISOString() : null,
-    });
-  });
-
-  // Seed activity log
-  DB.insert('activity', { type: 'patient',    msg: 'New patient Alice Thompson registered',   time: new Date(Date.now()-3600000).toISOString() });
-  DB.insert('activity', { type: 'appointment',msg: 'Appointment confirmed for Bob Martinez',  time: new Date(Date.now()-7200000).toISOString() });
-  DB.insert('activity', { type: 'billing',    msg: 'Invoice #001 marked as paid',             time: new Date(Date.now()-10800000).toISOString() });
-  DB.insert('activity', { type: 'lab',        msg: 'Lab results ready for Carol White',       time: new Date(Date.now()-14400000).toISOString() });
-
-  console.log('[HMS] Database seeded successfully.');
-}
+  if (typeof navigate === 'function' && typeof currentPage !== 'undefined') navigate(currentPage);
+});

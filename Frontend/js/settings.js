@@ -247,7 +247,8 @@ function saveHospitalSettings() {
     currency:     document.getElementById('sCurrency').value,
     beds:         parseInt(document.getElementById('sBeds').value)||150,
   };
-  DB.setAll('settings', [data]);
+  if (DB.getById('settings', data.id)) DB.update('settings', data.id, data);
+  else DB.insert('settings', data);
   showToast('Settings saved successfully', 'success');
 }
 
@@ -338,10 +339,15 @@ function exportAllData() {
   showToast('Data exported successfully', 'success');
 }
 
-function resetDatabase() {
+async function resetDatabase() {
   if (!confirm('Are you SURE you want to delete ALL hospital data? This action cannot be undone.')) return;
   if (!confirm('FINAL WARNING: All patients, appointments, billing, and records will be permanently deleted.')) return;
-  DB.clearAll();
-  showToast('Database reset. Reloading...', 'warning');
-  setTimeout(() => { window.location.reload(); }, 1500);
+  try {
+    const response = await fetch(`${API_BASE}/sync/reset`, { method: 'POST' });
+    if (!response.ok) throw new Error('Reset failed');
+    DB.clearAll();
+    Auth.logout();
+  } catch {
+    showToast('Unable to reset data. Check the server connection.', 'danger');
+  }
 }
