@@ -10,7 +10,9 @@ function errorHandler(err, req, res, next) {
   const status = err.status || err.statusCode || 500;
   res.status(status).json({
     success: false,
-    message: err.message || 'Internal Server Error',
+    message: status >= 500 && process.env.NODE_ENV === 'production'
+      ? 'Internal Server Error'
+      : err.message || 'Internal Server Error',
     error: process.env.NODE_ENV === 'development' ? err.stack : undefined
   });
 }

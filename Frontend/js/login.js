@@ -22,7 +22,7 @@ async function checkSetup() {
     loginButton.disabled = false;
   } catch {
     loginError.classList.add('show');
-    loginErrorMsg.textContent = 'Unable to connect to the server. Start HMS and MySQL, then refresh this page.';
+    loginErrorMsg.textContent = 'Unable to connect to the HMS service. Please try again when the server is available.';
   }
 }
 checkSetup();

@@ -266,7 +266,6 @@ function openUserModal(id = null) {
           <option value="admin"        ${u?.role==='admin'?'selected':''}>Admin</option>
           <option value="doctor"       ${u?.role==='doctor'?'selected':''}>Doctor</option>
           <option value="receptionist" ${(!u||u.role==='receptionist')?'selected':''}>Receptionist</option>
-          <option value="nurse"        ${u?.role==='nurse'?'selected':''}>Nurse</option>
         </select>
       </div>
       <div class="form-group">
@@ -283,7 +282,7 @@ function openUserModal(id = null) {
      <button class="btn btn-primary" onclick="saveUser('${id||''}')"><i class="fa-solid fa-save"></i> ${u?'Update':'Add'} User</button>`);
 }
 
-function saveUser(id) {
+async function saveUser(id) {
   const name  = document.getElementById('uName').value.trim();
   const email = document.getElementById('uEmail').value.trim();
   const role  = document.getElementById('uRole').value;
@@ -292,17 +291,31 @@ function saveUser(id) {
   if (!id && !pass)    { showToast('Password is required for new users', 'warning'); return; }
   const data = { name, email, role, avatar: name.substring(0,2).toUpperCase() };
   if (pass) data.password = pass;
-  if (id) { DB.update('users', id, data); showToast('User updated', 'success'); }
-  else    { DB.insert('users', data);     showToast('User added', 'success'); }
-  closeModal(); loadUsersTable();
+  try {
+    const response = await fetch(`${API_BASE}/auth/${id ? `users/${encodeURIComponent(id)}` : 'register'}`, {
+      method: id ? 'PUT' : 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${Auth.getToken()}` },
+      body: JSON.stringify(data)
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.message || 'Unable to save user');
+    if (!await DB.syncWithBackend()) throw new Error('User saved, but the user list could not be refreshed.');
+    showToast(id ? 'User updated' : 'User added', 'success');
+    closeModal(); loadUsersTable();
+  } catch (error) { showToast(error.message || 'Unable to save user', 'error'); }
 }
 
-function deleteUser(id) {
+async function deleteUser(id) {
   const u = DB.getById('users', id);
   if (!confirm(`Delete user "${u?.name}"?`)) return;
-  DB.remove('users', id);
-  showToast('User deleted', 'success');
-  loadUsersTable();
+  try {
+    const response = await fetch(`${API_BASE}/auth/users/${encodeURIComponent(id)}`, { method: 'DELETE', headers: { 'Authorization': `Bearer ${Auth.getToken()}` } });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.message || 'Unable to delete user');
+    if (!await DB.syncWithBackend()) throw new Error('User deleted, but the user list could not be refreshed.');
+    showToast('User deleted', 'success');
+    loadUsersTable();
+  } catch (error) { showToast(error.message || 'Unable to delete user', 'error'); }
 }
 
 function setAccentColor(color) {
@@ -343,7 +356,7 @@ async function resetDatabase() {
   if (!confirm('Are you SURE you want to delete ALL hospital data? This action cannot be undone.')) return;
   if (!confirm('FINAL WARNING: All patients, appointments, billing, and records will be permanently deleted.')) return;
   try {
-    const response = await fetch(`${API_BASE}/sync/reset`, { method: 'POST' });
+    const response = await fetch(`${API_BASE}/sync/reset`, { method: 'POST', headers: { 'Authorization': `Bearer ${Auth.getToken()}` } });
     if (!response.ok) throw new Error('Reset failed');
     DB.clearAll();
     Auth.logout();

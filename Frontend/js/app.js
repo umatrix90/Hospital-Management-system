@@ -6,6 +6,10 @@ if (session) {
   document.getElementById('userAvatar').textContent = session.avatar || 'A';
   document.getElementById('userName').textContent   = session.name;
   document.getElementById('userRole').textContent   = session.role.charAt(0).toUpperCase() + session.role.slice(1);
+  if (session.role !== 'admin') {
+    const settingsLink = document.querySelector('[data-page="settings"]');
+    if (settingsLink) settingsLink.style.display = 'none';
+  }
 }
 
 // ── CLOCK ──
@@ -49,6 +53,7 @@ const pageRenderers = {
 
 function navigate(page) {
   if (!pageMeta[page]) return;
+  if (page === 'settings' && !Auth.isAdmin()) return;
   // Hide all pages
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
   document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
@@ -302,7 +307,7 @@ async function checkBackendConnection() {
     badge.style.background = 'rgba(148,163,184,0.1)';
     badge.style.color = '#94a3b8';
     badge.style.borderColor = 'rgba(148,163,184,0.2)';
-    badge.title = 'Server or MySQL is unavailable';
+    badge.title = 'HMS server or database is unavailable';
   }
 }
 

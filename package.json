@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "description": "Complete Full-Stack Hospital Management System (Frontend + Node.js Express REST Backend)",
   "scripts": {
+    "build": "node scripts/configure-frontend.js",
     "start": "cd Backend && npm start",
     "server": "cd Backend && npm start",
     "dev": "cd Backend && npm run dev",

@@ -6,7 +6,11 @@
   "scripts": {
     "start": "node server.js",
     "dev": "node --watch server.js",
-    "test": "node empty-setup-check.js"
+    "db:migrate": "node database/migratePostgres.js",
+    "db:backup:mysql": "node database/backupMysql.js",
+    "db:import:mysql": "node database/migrateMysqlToPostgres.js",
+    "db:seed": "node database/seedPostgres.js",
+    "test": "node --test test/*.test.js"
   },
   "keywords": [
     "hospital",
@@ -24,6 +28,8 @@
     "dotenv": "^16.4.7",
     "express": "^4.21.2",
     "express-async-errors": "^3.1.1",
-    "mysql2": "^3.27.0"
+    "express-rate-limit": "^8.7.6",
+    "mysql2": "^3.27.0",
+    "pg": "^8.16.3"
   }
 }

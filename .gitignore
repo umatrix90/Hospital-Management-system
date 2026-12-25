@@ -1,3 +1,14 @@
-Backend/.env.mysql
-Backend/mysql-server.log
-Backend/mysql-server-error.log
+# Dependencies and local build output
+node_modules/
+Backend/node_modules/
+.local/
+Backend/ca.pem
+
+# Secrets and machine-specific environment configuration
+**/.env
+**/.env.*
+
+# Local database backups, logs, and generated production API configuration
+Backend/backups/
+*.log
+Frontend/js/api-config.js

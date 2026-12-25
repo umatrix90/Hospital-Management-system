@@ -14,18 +14,24 @@ const Auth = (() => {
       if (res.ok && data.success && data.user) {
         sessionStorage.setItem(SESSION_KEY, JSON.stringify(data.user));
         if (data.token) sessionStorage.setItem(TOKEN_KEY, data.token);
+        if (!await DB.syncWithBackend()) {
+          sessionStorage.removeItem(SESSION_KEY);
+          sessionStorage.removeItem(TOKEN_KEY);
+          return { ok: false, msg: 'Unable to load HMS data from the server. Please try again.' };
+        }
         return { ok: true, user: data.user };
       } else {
         return { ok: false, msg: data.message || 'Invalid email or password.' };
       }
     } catch {
-      return { ok: false, msg: 'Server unavailable. Start the HMS server and MySQL, then try again.' };
+      return { ok: false, msg: 'Server unavailable. Please try again after the HMS service is online.' };
     }
   }
 
   function logout() {
     sessionStorage.removeItem(SESSION_KEY);
     sessionStorage.removeItem(TOKEN_KEY);
+    DB.clearAll();
     window.location.href = 'index.html';
   }
 

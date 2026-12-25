@@ -17,9 +17,7 @@ if (!localStorage.getItem(emptyResetKey)) {
  * Maintains instant synchronous local state while syncing seamlessly with the Node.js Express backend.
  */
 
-const API_BASE = (window.location.protocol.startsWith('http') && window.location.port === '5000')
-  ? '/api'
-  : 'http://localhost:5000/api';
+const API_BASE = String(window.HMS_API_BASE || '/api').replace(/\/+$/, '');
 
 const DB = (() => {
   const PREFIX = 'hms_';
@@ -29,8 +27,8 @@ const DB = (() => {
 
   function requireConnection() {
     if (!isBackendConnected) {
-      alert('Server se connection nahi hai. MySQL mein data save karne ke liye server chalu karke page refresh karein.');
-      throw new Error('MySQL server connection is unavailable');
+      alert('Server se connection nahi hai. HMS service ka connection check karke page refresh karein.');
+      throw new Error('HMS server connection is unavailable');
     }
   }
 
@@ -103,7 +101,7 @@ const DB = (() => {
   }
 
   function clearAll() {
-    const tables = ['patients','doctors','appointments','prescriptions','labs','wards','billing','settings','users','activity'];
+    const tables = ['patients','doctors','appointments','prescriptions','labs','wards','billing','settings','users','activity','ai_reports'];
     tables.forEach(t => localStorage.removeItem(key(t)));
   }
 
@@ -140,20 +138,29 @@ const DB = (() => {
         throw new Error(result.message || `HTTP ${response.status}`);
       }
     }).catch(err => {
-      console.error('[HMS] MySQL save failed:', err);
-      alert('MySQL mein data save nahi ho paya. Page refresh karne se pehle server connection aur entry check karein.');
+      console.error('[HMS] Save failed:', err);
+      alert('Data save nahi ho paya. Page refresh karne se pehle server connection aur entry check karein.');
     });
   }
 
   // Auto-synchronize full database with live backend on startup
   async function syncWithBackend() {
     try {
-      const res = await fetch(`${API_BASE}/sync`, { method: 'GET' });
+      const token = sessionStorage.getItem('hms_token');
+      if (!token) {
+        await fetch(`${API_BASE}/health`, { method: 'GET' });
+        return false;
+      }
+      const res = await fetch(`${API_BASE}/sync`, {
+        method: 'GET',
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
       if (!res.ok) return false;
       const json = await res.json();
       if (json && json.success && json.data) {
         isBackendConnected = true;
         const serverData = json.data;
+        clearAll();
         Object.keys(serverData).forEach(table => {
           if (Array.isArray(serverData[table])) {
             setAll(table, serverData[table]);
@@ -176,6 +183,8 @@ const DB = (() => {
 })();
 
 // Trigger background synchronization with the backend server
+// Never render another account's cached records while a fresh session is loading.
+DB.clearAll();
 DB.syncWithBackend().then(connected => {
   if (!connected) return;
   let session = null;
