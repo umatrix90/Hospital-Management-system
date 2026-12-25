@@ -3,7 +3,7 @@ const path = require('path');
 
 const value = process.env.HMS_API_BASE;
 if (!value) {
-  throw new Error('Set the HMS_API_BASE Netlify environment variable to your Render API URL ending in /api.');
+  throw new Error('Set the HMS_API_BASE environment variable to your backend API URL ending in /api.');
 }
 
 let apiUrl;
@@ -18,4 +18,4 @@ if (apiUrl.protocol !== 'https:' || apiUrl.username || apiUrl.password || !apiUr
 
 const destination = path.join(__dirname, '..', 'Frontend', 'js', 'api-config.js');
 fs.writeFileSync(destination, `window.HMS_API_BASE = ${JSON.stringify(value.replace(/\/+$/, ''))};\n`, 'utf8');
-console.log('Frontend API configuration generated for the Netlify build.');
+console.log('Frontend API configuration generated.');
