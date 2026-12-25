@@ -3,7 +3,7 @@
 The application now uses MySQL as its backend database. Start MySQL, then run
 `npm start` in the project root and open `http://localhost:5000`.
 
-Connection settings are read from the local, Git-ignored `Backend/.env.mysql`
+Connection settings are read from the local, Git-ignored `Backend/.env`
 file. It contains `MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_USER`, `MYSQL_PASSWORD`,
 and `MYSQL_DATABASE`. Do not commit or share that file.
 

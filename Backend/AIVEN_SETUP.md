@@ -5,6 +5,21 @@
 3. Download the project's CA certificate from Aiven and save it as `Backend/ca.pem`. Alternatively set `PGSSL_CA` to the certificate text with newline escapes; use only one CA setting.
 4. Run `npm run db:migrate` in `Backend`, then run `npm start` from the project root and open `http://localhost:5000`.
 
+Local configuration is stored in the single `Backend/.env` file. For a new checkout, create it with these placeholders and fill in your own values:
+
+```env
+NODE_ENV=development
+PORT=5000
+HMS_DATABASE=postgres
+DATABASE_URL=postgresql://USER:PASSWORD@HOST:PORT/DATABASE
+PGSSL_CA_PATH=ca.pem
+PG_POOL_MAX=5
+TRUST_PROXY_HOPS=0
+JWT_SECRET=replace-with-a-random-secret-at-least-32-characters
+CORS_ORIGIN=http://localhost:5000,http://127.0.0.1:5000,http://localhost:5500
+GEMINI_API_KEY=
+```
+
 The application verifies the Aiven server certificate and hostname. Do not commit `.env` or the CA file. Local MySQL data is a separate database and is not automatically copied to Aiven. The backup/import scripts can be used for a reviewed migration; importing is refused if the destination contains records.
 
 For deployment, set `DATABASE_URL`, `PGSSL_CA` (certificate PEM), a unique `JWT_SECRET` of at least 32 characters, `NODE_ENV=production`, and the frontend origin in `CORS_ORIGIN` as environment variables on the backend host. Set `PG_POOL_MAX` to fit the Aiven connection limit across all running instances. Never put credentials in frontend code.
