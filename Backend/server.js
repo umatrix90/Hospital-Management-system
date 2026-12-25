@@ -1,6 +1,5 @@
 require('express-async-errors');
 const express = require('express');
-const http = require('http');
 const cors = require('cors');
 const path = require('path');
 const config = require('./config/config');
@@ -14,7 +13,10 @@ const app = express();
 
 // ── Global Middleware ──
 app.use(cors({
-  origin: config.corsOrigin,
+  origin(origin, callback) {
+    if (!origin || config.corsOrigins.includes(origin)) return callback(null, true);
+    return callback(null, false);
+  },
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization', 'X-User-Id']
@@ -53,19 +55,41 @@ app.use('/api', notFoundHandler);
 app.use(errorHandler);
 
 // ── Server Listen ──
-const server = http.createServer(app);
-db.checkConnection().then(() => server.listen(config.port, () => {
-  console.log('\n========================================================');
-  console.log(`🏥 MediCare General Hospital — HMS Backend Server`);
-  console.log('========================================================');
-  console.log(`🚀 Server Running at:  http://localhost:${config.port}`);
-  console.log(`💻 Frontend UI at:     http://localhost:${config.port}/`);
-  console.log(`📊 API Health check:   http://localhost:${config.port}/api/health`);
-  console.log(`📂 Database Storage:   MySQL / ${config.mysql.database}`);
-  console.log('========================================================\n');
-})).catch(err => {
-  console.error('[Database] MySQL connection failed:', err.message);
+let server;
+const start = async () => {
+  await db.initializeSchema();
+  await db.checkConnection();
+  server = app.listen(config.port, '0.0.0.0', () => {
+    console.log('\n========================================================');
+    console.log('Hospital Management System — API Backend');
+    console.log('========================================================');
+    console.log(`HMS API listening on port ${config.port}`);
+    console.log('API Health check: /api/health');
+    console.log(`Database: ${process.env.HMS_DATABASE === 'mysql' ? 'MySQL' : 'PostgreSQL'}`);
+    console.log('========================================================\n');
+  });
+};
+
+const ready = start().catch(err => {
+  console.error('[Database] Connection or schema initialization failed:', err.message);
   process.exitCode = 1;
 });
 
-module.exports = { app, server };
+async function shutdown(signal) {
+  console.log(`[Server] ${signal} received; shutting down.`);
+  if (server) {
+    await new Promise(resolve => server.close(resolve));
+  }
+  await db.close();
+}
+
+process.once('SIGTERM', () => shutdown('SIGTERM').catch(error => {
+  console.error('[Server] Shutdown failed:', error.message);
+  process.exitCode = 1;
+}));
+process.once('SIGINT', () => shutdown('SIGINT').catch(error => {
+  console.error('[Server] Shutdown failed:', error.message);
+  process.exitCode = 1;
+}));
+
+module.exports = { app, get server() { return server; }, ready };

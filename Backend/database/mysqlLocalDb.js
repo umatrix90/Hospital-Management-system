@@ -26,6 +26,9 @@ async function insertRecord(connection, name, record) {
   await connection.execute(`INSERT INTO ${table(name)} (id, record${columns.length ? ', ' + columns.join(', ') : ''}) VALUES (${placeholders})`, values);
 }
 class DatabaseManager {
+  // The local MySQL database must already have the HMS tables.
+  async initializeSchema() {}
+  async close() { await pool.end(); }
   async checkConnection() { await pool.query('SELECT 1'); for (const name of collections) await pool.query(`SELECT ${name === 'patients' ? patientColumns.map(x => `\`${x.column}\``).join(', ') : '1'} FROM ${table(name)} LIMIT 1`); }
   async withLock(name, action) {
     const connection = await pool.getConnection();

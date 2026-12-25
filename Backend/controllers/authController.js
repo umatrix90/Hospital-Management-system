@@ -1,5 +1,8 @@
 const db = require('../database/db');
 const crypto = require('crypto');
+const config = require('../config/config');
+const { hashPassword, verifyPassword } = require('../security/passwords');
+const { signToken } = require('../security/tokens');
 let setupInProgress = false;
 
 exports.setupStatus = async (req, res) => {
@@ -15,9 +18,9 @@ exports.setupAdmin = async (req, res) => {
   setupInProgress = true;
   try {
     if ((await db.count('users')) !== 0) return res.status(403).json({ success: false, message: 'Setup has already been completed.' });
-    await db.insert('users', { id: `admin_${crypto.randomUUID()}`, name: name.trim(), email: email.trim().toLowerCase(), password, role: 'admin', avatar: name.trim().substring(0, 2).toUpperCase() });
+    await db.insert('users', { id: `admin_${crypto.randomUUID()}`, name: name.trim(), email: email.trim().toLowerCase(), password: hashPassword(password), role: 'admin', avatar: name.trim().substring(0, 2).toUpperCase() });
   } catch (err) {
-    if (err.code === 'ER_DUP_ENTRY') return res.status(409).json({ success: false, message: 'Setup has already been completed.' });
+    if (err.code === '23505') return res.status(409).json({ success: false, message: 'Setup has already been completed.' });
     throw err;
   } finally {
     setupInProgress = false;
@@ -31,11 +34,15 @@ exports.login = async (req, res) => {
     return res.status(400).json({ success: false, message: 'Email and password are required.' });
   }
 
-  const users = await db.getAll('users');
-  const user = users.find(u => u.email.toLowerCase() === email.toLowerCase().trim() && u.password === password);
+  let user = (await db.getAll('users')).find(u => u.email.toLowerCase() === email.toLowerCase().trim());
+  if (!user) return res.status(401).json({ success: false, message: 'Invalid email or password.' });
+  const passwordCheck = verifyPassword(password, user.password);
 
-  if (!user) {
+  if (!passwordCheck.valid) {
     return res.status(401).json({ success: false, message: 'Invalid email or password.' });
+  }
+  if (passwordCheck.needsUpgrade) {
+    user = await db.update('users', user.id, { password: hashPassword(password) });
   }
 
   const sessionUser = {
@@ -48,8 +55,7 @@ exports.login = async (req, res) => {
     loginAt: new Date().toISOString()
   };
 
-  // Generate lightweight base64 auth token
-  const token = Buffer.from(JSON.stringify(sessionUser)).toString('base64');
+  const token = signToken(user.id, config.jwtSecret);
 
   // Log activity
   await db.insert('activity', {
@@ -68,8 +74,8 @@ exports.login = async (req, res) => {
 
 exports.register = async (req, res) => {
   const { name, email, password, role } = req.body;
-  if (!name || !email || !password) {
-    return res.status(400).json({ success: false, message: 'Name, email, and password are required.' });
+  if (!name || !email || typeof password !== 'string' || password.length < 8) {
+    return res.status(400).json({ success: false, message: 'Name, email, and a password of at least 8 characters are required.' });
   }
 
   const existing = await db.findOne('users', u => u.email.toLowerCase() === email.toLowerCase().trim());
@@ -81,7 +87,7 @@ exports.register = async (req, res) => {
     id: req.body.id,
     name,
     email: email.toLowerCase().trim(),
-    password,
+    password: hashPassword(password),
     role: role || 'receptionist',
     avatar: name.substring(0, 2).toUpperCase()
   });
@@ -114,7 +120,12 @@ exports.updateUser = async (req, res) => {
   const updates = {};
   if (name !== undefined) updates.name = name;
   if (role !== undefined) updates.role = role;
-  if (password) updates.password = password;
+  if (password !== undefined) {
+    if (typeof password !== 'string' || password.length < 8) {
+      return res.status(400).json({ success: false, message: 'Password must be at least 8 characters.' });
+    }
+    updates.password = hashPassword(password);
+  }
   if (avatar !== undefined) updates.avatar = avatar;
   if (email !== undefined) {
     const normalized = email.toLowerCase().trim();

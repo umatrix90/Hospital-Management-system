@@ -110,9 +110,8 @@
       right: 10px;
       top: 50%;
       transform: translateY(-50%);
-      background: rgba(255,255,255,0.08);
-      border: 1px solid rgba(255,255,255,0.15);
-      border-radius: 999px;
+      background: transparent;
+      border: 0;
       color: var(--text-muted);
       cursor: pointer;
       font-size: 0.85rem;
@@ -122,9 +121,10 @@
       align-items: center;
       justify-content: center;
       padding: 0;
-      outline: none;
     }
-    .input-wrap .toggle-pw:hover { background: rgba(255,255,255,0.15); }
+    .input-wrap .toggle-pw i { position: static; transform: none; }
+    .input-wrap .toggle-pw:hover i { color: var(--text-primary); }
+    .input-wrap .toggle-pw:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
     .login-btn {
       width: 100%;
       padding: 13px;
@@ -229,7 +229,7 @@
             <div class="input-wrap">
               <i class="fa-solid fa-lock"></i>
               <input type="password" id="loginPassword" placeholder="Enter your password" required autocomplete="current-password"/>
-              <button type="button" class="toggle-pw" onclick="togglePw()" id="togglePwBtn">
+              <button type="button" class="toggle-pw" onclick="togglePw()" id="togglePwBtn" aria-label="Show or hide password">
                 <i class="fa-solid fa-eye" id="pwIcon"></i>
               </button>
             </div>
@@ -243,7 +243,8 @@
     </div>
   </div>
 
-  <script src="js/db.js?v=empty-1"></script>
+  <script src="js/api-config.js"></script>
+  <script src="js/db.js?v=api-config-1"></script>
   <script src="js/auth.js?v=empty-1"></script>
   <script src="js/login.js?v=empty-1"></script>
 </body>

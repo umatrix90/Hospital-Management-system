@@ -1,3 +1,16 @@
+# Dependencies and local build output
+node_modules/
+Backend/node_modules/
+.local/
+
+# Secrets and machine-specific environment configuration
+**/.env
+**/.env.*
+!**/.env.example
+!**/.env.mysql.example
 Backend/.env.mysql
-Backend/mysql-server.log
-Backend/mysql-server-error.log
+
+# Local database backups, logs, and generated production API configuration
+Backend/backups/
+*.log
+Frontend/js/api-config.js
