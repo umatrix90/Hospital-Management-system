@@ -38,7 +38,7 @@ exports.login = async (req, res) => {
   }
 
   let user = (await db.getAll('users')).find(u => u.email.toLowerCase() === email.toLowerCase().trim());
-  if (!user || user.role !== 'admin') return res.status(401).json({ success: false, message: 'Invalid email or password.' });
+  if (!user || !['admin', 'doctor', 'receptionist'].includes(user.role)) return res.status(401).json({ success: false, message: 'Invalid email or password.' });
   const passwordCheck = verifyPassword(password, user.password);
 
   if (!passwordCheck.valid) {
@@ -77,7 +77,7 @@ exports.login = async (req, res) => {
 
 exports.register = async (req, res) => {
   const { name, email, password, role } = req.body;
-  if (!name || !email || typeof password !== 'string' || password.length < 8) {
+  if (typeof name !== 'string' || !name.trim() || typeof email !== 'string' || !email.trim() || typeof password !== 'string' || password.length < 8 || !['admin', 'doctor', 'receptionist'].includes(role)) {
     return res.status(400).json({ success: false, message: 'Name, email, and a password of at least 8 characters are required.' });
   }
 
@@ -120,6 +120,7 @@ exports.updateUser = async (req, res) => {
   const existing = await db.getById('users', req.params.id);
   if (!existing) return res.status(404).json({ success: false, message: 'User not found.' });
   const { name, email, role, password, avatar } = req.body;
+  if (role !== undefined && !['admin', 'doctor', 'receptionist'].includes(role)) return res.status(400).json({ success: false, message: 'Invalid role.' });
   if (req.params.id === req.user.id && role !== undefined && role !== 'admin') return res.status(400).json({ success: false, message: 'You cannot remove your own admin access.' });
   const updates = {};
   if (name !== undefined) updates.name = name;

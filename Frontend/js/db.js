@@ -101,7 +101,7 @@ const DB = (() => {
   }
 
   function clearAll() {
-    const tables = ['patients','doctors','appointments','prescriptions','labs','wards','billing','settings','users','activity'];
+    const tables = ['patients','doctors','appointments','prescriptions','labs','wards','billing','settings','users','activity','ai_reports'];
     tables.forEach(t => localStorage.removeItem(key(t)));
   }
 
@@ -160,6 +160,7 @@ const DB = (() => {
       if (json && json.success && json.data) {
         isBackendConnected = true;
         const serverData = json.data;
+        clearAll();
         Object.keys(serverData).forEach(table => {
           if (Array.isArray(serverData[table])) {
             setAll(table, serverData[table]);
@@ -182,6 +183,8 @@ const DB = (() => {
 })();
 
 // Trigger background synchronization with the backend server
+// Never render another account's cached records while a fresh session is loading.
+DB.clearAll();
 DB.syncWithBackend().then(connected => {
   if (!connected) return;
   let session = null;

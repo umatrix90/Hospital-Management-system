@@ -31,6 +31,7 @@ const Auth = (() => {
   function logout() {
     sessionStorage.removeItem(SESSION_KEY);
     sessionStorage.removeItem(TOKEN_KEY);
+    DB.clearAll();
     window.location.href = 'index.html';
   }
 

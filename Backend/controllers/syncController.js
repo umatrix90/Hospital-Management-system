@@ -3,7 +3,13 @@ const { generateSeedData } = require('../database/seedData');
 
 exports.syncAll = async (req, res) => {
   const fullData = await db.exportAll();
-  fullData.users = fullData.users.map(({ password, ...user }) => user);
+  fullData.users = fullData.users
+    .filter(user => req.user.role === 'admin' || user.id === req.user.id)
+    .map(({ password, ...user }) => user);
+  if (req.user.role !== 'admin') {
+    const allowed = ['id', 'hospitalName', 'address', 'phone', 'email', 'website', 'emergencyNo', 'currency', 'beds'];
+    fullData.settings = fullData.settings.map(setting => Object.fromEntries(allowed.filter(key => Object.hasOwn(setting, key)).map(key => [key, setting[key]])));
+  }
   res.json({
     success: true,
     timestamp: new Date().toISOString(),

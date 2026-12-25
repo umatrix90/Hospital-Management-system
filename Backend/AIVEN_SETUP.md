@@ -41,3 +41,7 @@ For Render, select the repository with root directory `Backend`, build command `
 Do not set `PORT` on Render; use the platform-provided value. On Netlify, set `HMS_API_BASE` to the Render HTTPS URL ending in `/api`, then deploy the frontend. Verify the health endpoint and login on the deployed site.
 
 Login limiting uses in-memory storage per backend instance; a restart clears the counters. A shared rate-limit store is needed for coordinated limits across multiple instances. Keep database backups and test restore separately before using real records. The browser currently caches hospital data in local storage, so do not use real patient data on shared devices without an appropriate security and privacy review.
+
+## Staff access
+
+An administrator can add doctor and receptionist accounts from Settings → User Management. Both roles can access and modify all hospital workflows, including clinical records and billing. They cannot open system settings, manage users, or access bulk backup, restore, reset, or sync-write endpoints. Staff synchronization includes only their own user profile and basic hospital details. These role permissions are enforced by the backend, and are not limited to hiding menu items. Use separate accounts and passwords for each staff member.
