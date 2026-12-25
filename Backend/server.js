@@ -10,6 +10,14 @@ const apiRoutes = require('./routes');
 const db = require('./database/db');
 
 const app = express();
+if (config.proxyHops) app.set('trust proxy', config.proxyHops);
+app.disable('x-powered-by');
+app.use((req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Referrer-Policy', 'no-referrer');
+  next();
+});
 
 // ── Global Middleware ──
 app.use(cors({
@@ -59,6 +67,9 @@ let server;
 const start = async () => {
   await db.initializeSchema();
   await db.checkConnection();
+  if (config.nodeEnv === 'production' && !(await db.getAll('users')).some(user => user.role === 'admin')) {
+    throw new Error('Create the initial admin locally before starting in production.');
+  }
   server = app.listen(config.port, '0.0.0.0', () => {
     console.log('\n========================================================');
     console.log('Hospital Management System — API Backend');

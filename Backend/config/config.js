@@ -12,10 +12,21 @@ const corsOrigins = (process.env.CORS_ORIGIN || 'http://localhost:5000,http://12
   .split(',')
   .map(origin => origin.trim())
   .filter(Boolean);
+const proxyHops = Number(process.env.TRUST_PROXY_HOPS || 0);
+if (![0, 1].includes(proxyHops)) throw new Error('TRUST_PROXY_HOPS must be 0 or 1.');
+if (isProduction) {
+  if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL is required in production.');
+  if (process.env.HMS_DATABASE === 'mysql') throw new Error('Production requires PostgreSQL.');
+  if (!process.env.CORS_ORIGIN || corsOrigins.some(origin => {
+    try { const url = new URL(origin); return url.protocol !== 'https:' || url.origin !== origin; }
+    catch { return true; }
+  })) throw new Error('CORS_ORIGIN must contain HTTPS origins in production.');
+}
 
 module.exports = {
   port: Number(process.env.PORT || 5000),
   nodeEnv: process.env.NODE_ENV || 'development',
+  proxyHops,
   jwtSecret,
   dataFile: process.env.DATA_FILE || path.join(__dirname, '..', 'data', 'hms_database.json'),
   frontendPath: process.env.FRONTEND_PATH || path.join(__dirname, '..', '..', 'Frontend'),
@@ -24,6 +35,7 @@ module.exports = {
   pg: {
     connectionString: process.env.DATABASE_URL,
     sslCa: process.env.PGSSL_CA,
+    sslCaPath: process.env.PGSSL_CA_PATH,
     max: Number(process.env.PG_POOL_MAX || 5),
     idleTimeoutMillis: 30000,
     connectionTimeoutMillis: 10000

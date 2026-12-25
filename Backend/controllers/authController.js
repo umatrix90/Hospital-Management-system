@@ -3,39 +3,42 @@ const crypto = require('crypto');
 const config = require('../config/config');
 const { hashPassword, verifyPassword } = require('../security/passwords');
 const { signToken } = require('../security/tokens');
-let setupInProgress = false;
 
 exports.setupStatus = async (req, res) => {
   res.json({ success: true, needsSetup: (await db.count('users')) === 0 });
 };
 
 exports.setupAdmin = async (req, res) => {
+  const address = req.socket.remoteAddress;
+  if (config.nodeEnv === 'production' || req.headers['x-forwarded-for'] || !['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(address)) {
+    return res.status(403).json({ success: false, message: 'Initial setup is only available locally before deployment.' });
+  }
   const { name, email, password } = req.body;
   if (typeof name !== 'string' || !name.trim() || typeof email !== 'string' || !email.trim() || typeof password !== 'string' || password.length < 8) {
     return res.status(400).json({ success: false, message: 'Name, email and a password of at least 8 characters are required.' });
   }
-  if (setupInProgress) return res.status(409).json({ success: false, message: 'Setup is already in progress.' });
-  setupInProgress = true;
   try {
-    if ((await db.count('users')) !== 0) return res.status(403).json({ success: false, message: 'Setup has already been completed.' });
-    await db.insert('users', { id: `admin_${crypto.randomUUID()}`, name: name.trim(), email: email.trim().toLowerCase(), password: hashPassword(password), role: 'admin', avatar: name.trim().substring(0, 2).toUpperCase() });
+    const created = await db.withLock('first-admin', async connection => {
+      if ((await db.getAll('users', connection)).length !== 0) return false;
+      await db.insert('users', { id: `admin_${crypto.randomUUID()}`, name: name.trim(), email: email.trim().toLowerCase(), password: hashPassword(password), role: 'admin', avatar: name.trim().substring(0, 2).toUpperCase() }, connection);
+      return true;
+    });
+    if (!created) return res.status(403).json({ success: false, message: 'Setup has already been completed.' });
   } catch (err) {
     if (err.code === '23505') return res.status(409).json({ success: false, message: 'Setup has already been completed.' });
     throw err;
-  } finally {
-    setupInProgress = false;
   }
   res.status(201).json({ success: true, message: 'Admin account created.' });
 };
 
 exports.login = async (req, res) => {
   const { email, password } = req.body;
-  if (!email || !password) {
+  if (typeof email !== 'string' || typeof password !== 'string' || !email.trim() || !password || email.length > 254 || password.length > 1024) {
     return res.status(400).json({ success: false, message: 'Email and password are required.' });
   }
 
   let user = (await db.getAll('users')).find(u => u.email.toLowerCase() === email.toLowerCase().trim());
-  if (!user) return res.status(401).json({ success: false, message: 'Invalid email or password.' });
+  if (!user || user.role !== 'admin') return res.status(401).json({ success: false, message: 'Invalid email or password.' });
   const passwordCheck = verifyPassword(password, user.password);
 
   if (!passwordCheck.valid) {
@@ -117,6 +120,7 @@ exports.updateUser = async (req, res) => {
   const existing = await db.getById('users', req.params.id);
   if (!existing) return res.status(404).json({ success: false, message: 'User not found.' });
   const { name, email, role, password, avatar } = req.body;
+  if (req.params.id === req.user.id && role !== undefined && role !== 'admin') return res.status(400).json({ success: false, message: 'You cannot remove your own admin access.' });
   const updates = {};
   if (name !== undefined) updates.name = name;
   if (role !== undefined) updates.role = role;
@@ -138,6 +142,7 @@ exports.updateUser = async (req, res) => {
 };
 
 exports.deleteUser = async (req, res) => {
+  if (req.params.id === req.user.id) return res.status(400).json({ success: false, message: 'You cannot delete your own account.' });
   if (!await db.remove('users', req.params.id)) return res.status(404).json({ success: false, message: 'User not found.' });
   res.json({ success: true, message: 'User deleted.' });
 };

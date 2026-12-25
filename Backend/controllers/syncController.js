@@ -1,7 +1,9 @@
 const db = require('../database/db');
+const { generateSeedData } = require('../database/seedData');
 
 exports.syncAll = async (req, res) => {
   const fullData = await db.exportAll();
+  fullData.users = fullData.users.map(({ password, ...user }) => user);
   res.json({
     success: true,
     timestamp: new Date().toISOString(),
@@ -14,6 +16,7 @@ exports.pushSync = async (req, res) => {
   if (!table || !Array.isArray(records)) {
     return res.status(400).json({ success: false, message: 'Table name and array of records are required.' });
   }
+  if (table === 'users') return res.status(403).json({ success: false, message: 'Manage user accounts through the user management API.' });
 
   await db.setCollection(table, records);
   res.json({
@@ -48,10 +51,12 @@ exports.restore = async (req, res) => {
 };
 
 exports.resetDatabase = async (req, res) => {
-  const freshData = await db.reset();
+  const freshData = generateSeedData();
+  delete freshData.users;
+  await db.replaceData(freshData);
   res.json({
     success: true,
-    message: 'All database records have been removed.',
+    message: 'Hospital records have been removed. User accounts were preserved.',
     data: freshData
   });
 };

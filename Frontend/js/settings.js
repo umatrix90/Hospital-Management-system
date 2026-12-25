@@ -343,7 +343,7 @@ async function resetDatabase() {
   if (!confirm('Are you SURE you want to delete ALL hospital data? This action cannot be undone.')) return;
   if (!confirm('FINAL WARNING: All patients, appointments, billing, and records will be permanently deleted.')) return;
   try {
-    const response = await fetch(`${API_BASE}/sync/reset`, { method: 'POST' });
+    const response = await fetch(`${API_BASE}/sync/reset`, { method: 'POST', headers: { 'Authorization': `Bearer ${Auth.getToken()}` } });
     if (!response.ok) throw new Error('Reset failed');
     DB.clearAll();
     Auth.logout();

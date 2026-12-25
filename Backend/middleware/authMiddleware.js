@@ -5,14 +5,6 @@ const { verifyToken } = require('../security/tokens');
 async function authenticate(req, res, next) {
   const authHeader = req.headers.authorization;
   if (!authHeader) {
-    const userId = req.headers['x-user-id'];
-    if (userId && config.nodeEnv !== 'production') {
-      const user = await db.getById('users', userId);
-      if (user) {
-        req.user = user;
-        return next();
-      }
-    }
     return next();
   }
 

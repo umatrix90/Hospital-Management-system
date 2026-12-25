@@ -1,15 +1,12 @@
 const { Pool } = require('pg');
 const crypto = require('crypto');
 const config = require('../config/config');
+const { postgresPoolOptions } = require('./postgresOptions');
 const { generateSeedData } = require('./seedData');
 const { patientColumns, patientValues } = require('./patientColumns');
 
 const collections = ['users', 'settings', 'patients', 'doctors', 'appointments', 'prescriptions', 'labs', 'wards', 'billing', 'activity', 'ai_reports'];
-const { sslCa, ...pgPoolConfig } = config.pg;
-const poolOptions = {
-  ...pgPoolConfig,
-  ssl: sslCa ? { rejectUnauthorized: true, ca: sslCa } : false
-};
+const poolOptions = postgresPoolOptions(config.pg);
 const pool = new Pool(poolOptions);
 pool.on('error', error => console.error('[Database] Unexpected PostgreSQL pool error:', error.message));
 

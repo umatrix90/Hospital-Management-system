@@ -15,7 +15,7 @@ const activityRoutes = require('./activityRoutes');
 const aiRoutes = require('./aiRoutes');
 const syncRoutes = require('./syncRoutes');
 const db = require('../database/db');
-const { requireAuth } = require('../middleware/authMiddleware');
+const { requireAuth, requireAdmin } = require('../middleware/authMiddleware');
 
 // API Health Check
 router.get('/health', async (req, res) => {
@@ -42,7 +42,7 @@ router.get('/health', async (req, res) => {
 
 // Mount Routes
 router.use('/auth', authRoutes);
-router.use(requireAuth);
+router.use(requireAuth, requireAdmin);
 router.use('/patients', patientRoutes);
 router.use('/doctors', doctorRoutes);
 router.use('/appointments', appointmentRoutes);

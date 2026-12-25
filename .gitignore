@@ -2,6 +2,7 @@
 node_modules/
 Backend/node_modules/
 .local/
+Backend/ca.pem
 
 # Secrets and machine-specific environment configuration
 **/.env
